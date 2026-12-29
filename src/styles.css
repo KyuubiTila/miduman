@@ -264,3 +264,14 @@ th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-s
   .message { max-width: 94%; }
   .chat-form, .price-row { flex-direction: column; }
 }
+
+.install-btn {
+  margin-left: 0.75rem;
+  background: var(--amber, #e8a441);
+  color: #1c2422;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, LOCATIONS, categoryIsItem, categoryName } from './lib/seed.js';
 import { feeBreakdown, naira, payments } from './lib/payments.js';
 import { STATUS_LABELS, notify, uid, useDb } from './lib/store.js';
@@ -62,6 +62,18 @@ export default function App() {
   const { db, update, currentUserId, setCurrentUserId, resetDemo } = useDb();
   const [view, setView] = useState({ name: 'home' });
   const [toast, setToast] = useState('');
+  const [installEvent, setInstallEvent] = useState(null);
+  useEffect(() => {
+    const handler = (e) => { e.preventDefault(); setInstallEvent(e); };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+  const installApp = async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    await installEvent.userChoice;
+    setInstallEvent(null);
+  };
   const me = userById(db, currentUserId);
   const myNotifications = db.notifications.filter((n) => n.userId === currentUserId);
   const unread = myNotifications.filter((n) => !n.read).length;
@@ -79,6 +91,9 @@ export default function App() {
     <div className="app">
       <div className="demo-banner">
         Demo mode. Accounts, tickets and escrow are simulated in your browser. No real money moves.
+        {installEvent && (
+          <button className="install-btn" onClick={installApp}>Install MIDUMAN app</button>
+        )}
       </div>
       <header className="header">
         <button className="logo" onClick={() => go('home')}>MIDU<span>MAN</span></button>
