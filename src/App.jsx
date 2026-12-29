@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, LOCATIONS, categoryIsItem, categoryName } from './lib/seed.js';
 import { feeBreakdown, naira, payments } from './lib/payments.js';
 import { STATUS_LABELS, notify, uid, useDb } from './lib/store.js';
@@ -6,6 +6,79 @@ import { STATUS_LABELS, notify, uid, useDb } from './lib/store.js';
 const userById = (db, id) => db.users.find((u) => u.id === id);
 const initials = (name) => name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const tierLabel = (tier) => ['Tier 0, registered', 'Tier 1, payout ready', 'Tier 2, ID verified'][tier] || `Tier ${tier}`;
+
+const ICONS = {
+  home: 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+  ticket: 'M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 1 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 1 0 0-4z',
+  plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
+  bell: 'M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6v1H5v-1l2-2v-5a5 5 0 0 1 4-4.9V4a1 1 0 0 1 2 0v.1a5 5 0 0 1 4 4.9v5z',
+  user: 'M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4 0-8 2-8 5v2h16v-2c0-3-4-5-8-5z',
+  wallet: 'M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 0 2H5v9h15a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm14 7.5A1.5 1.5 0 1 0 18.5 16 1.5 1.5 0 0 0 17 14.5z',
+  shield: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zm-1.2 14.6-3.5-3.5 1.4-1.4 2.1 2.1 4.5-4.5 1.4 1.4z',
+  pin: 'M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z',
+  star: 'm12 2 3 6.6 7 .8-5.2 4.8L18.2 21 12 17.5 5.8 21l1.4-6.8L2 9.4l7-.8z',
+  check: 'm9 16.2-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.4-1.4z',
+  chevL: 'M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z',
+  chevR: 'm8.6 5.4 6.6 6.6-6.6 6.6L10 20l8-8-8-8z',
+};
+function Icon({ name, size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+function Carousel({ label, children, className = '' }) {
+  const trackRef = useRef(null);
+  const [index, setIndex] = useState(0);
+  const count = Array.isArray(children) ? children.length : 1;
+  const scrollTo = (i) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const slide = track.children[Math.max(0, Math.min(i, count - 1))];
+    if (slide) track.scrollTo({ left: slide.offsetLeft - track.offsetLeft, behavior: 'smooth' });
+  };
+  const onScroll = () => {
+    const track = trackRef.current;
+    if (!track || !track.children.length) return;
+    const w = track.children[0].offsetWidth + 16;
+    setIndex(Math.max(0, Math.min(count - 1, Math.round(track.scrollLeft / w))));
+  };
+  return (
+    <div className={`carousel ${className}`}>
+      <div className="carousel-head">
+        <span className="carousel-label">{label}</span>
+        <span className="carousel-arrows">
+          <button type="button" aria-label="Previous" onClick={() => scrollTo(index - 1)}><Icon name="chevL" size={18} /></button>
+          <button type="button" aria-label="Next" onClick={() => scrollTo(index + 1)}><Icon name="chevR" size={18} /></button>
+        </span>
+      </div>
+      <div className="carousel-track" ref={trackRef} onScroll={onScroll}>{children}</div>
+      {count > 1 && (
+        <div className="carousel-dots">
+          {Array.from({ length: count }).map((_, i) => (
+            <button key={i} type="button" aria-label={`Go to slide ${i + 1}`}
+              className={i === index ? 'active' : ''} onClick={() => scrollTo(i)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PageHead({ eyebrow, title, sub, action }) {
+  return (
+    <div className="page-head">
+      <div>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+        {sub && <p className="muted page-sub">{sub}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
 
 function Avatar({ user, size = 40 }) {
   if (!user) return null;
@@ -46,11 +119,11 @@ function TicketCard({ db, ticket, onOpen }) {
       <h3>{ticket.name}</h3>
       <p className="muted clamp">{ticket.brief}</p>
       <div className="ticket-meta">
-        <span>{ticket.executionLocation}{ticket.destination ? ` to ${ticket.destination}` : ''}</span>
+        <span className="meta-line"><Icon name="pin" size={15} /> {ticket.executionLocation}{ticket.destination ? ` to ${ticket.destination}` : ''}</span>
         <span>Deadline {ticket.deadline}</span>
       </div>
       <div className="ticket-card-foot">
-        <span className="person"><Avatar user={creator} size={28} /> {creator?.name} · ★ {creator?.rating}</span>
+        <span className="person"><Avatar user={creator} size={28} /> {creator?.name} · <Icon name="star" size={13} /> {creator?.rating}</span>
         <span className="interest-count">{interest} interested</span>
         <strong className="offer">{naira(ticket.agreedPrice || ticket.offerAmount)}</strong>
       </div>
@@ -87,46 +160,73 @@ export default function App() {
     setTimeout(() => setToast(''), 3600);
   };
 
+  const navItems = [
+    { name: 'home', label: 'Home', icon: 'home' },
+    { name: 'feed', label: 'Tickets', icon: 'ticket' },
+    { name: 'create', label: 'Post', icon: 'plus' },
+    { name: 'wallet', label: 'Wallet', icon: 'wallet' },
+    { name: 'notifications', label: 'Alerts', icon: 'bell', badge: unread },
+    { name: 'profile', label: 'Account', icon: 'user' },
+  ];
+  const isActive = (name) =>
+    view.name === name || (name === 'feed' && view.name === 'ticket');
+
   return (
     <div className="app">
       <div className="demo-banner">
-        Demo mode. Accounts, tickets and escrow are simulated in your browser. No real money moves.
+        <span className="demo-dot" aria-hidden="true" />
+        <span>Demo mode. Accounts, tickets and escrow are simulated in your browser. No real money moves.</span>
         {installEvent && (
           <button className="install-btn" onClick={installApp}>Install MIDUMAN app</button>
         )}
       </div>
       <header className="header">
-        <button className="logo" onClick={() => go('home')}>MIDU<span>MAN</span></button>
-        <nav className="nav">
-          <button className={view.name === 'feed' ? 'active' : ''} onClick={() => go('feed')}>Tickets</button>
-          <button className={view.name === 'create' ? 'active' : ''} onClick={() => go('create')}>Post a ticket</button>
-          <button className={view.name === 'wallet' ? 'active' : ''} onClick={() => go('wallet')}>Wallet</button>
-          <button className={view.name === 'notifications' ? 'active' : ''} onClick={() => go('notifications')}>
-            Alerts{unread ? ` (${unread})` : ''}
+        <div className="header-inner">
+          <button className="logo" onClick={() => go('home')} aria-label="MIDUMAN home">
+            <span className="logo-mark">M</span>
+            <span className="logo-word">MIDU<span>MAN</span></span>
           </button>
-          {me?.role === 'admin' && (
-            <button className={view.name === 'admin' ? 'active' : ''} onClick={() => go('admin')}>Admin</button>
-          )}
-        </nav>
-        <div className="account-box">
-          {me ? (
-            <>
-              <button className="person-button" onClick={() => go('profile')}>
-                <Avatar user={me} size={32} />
-                <span>{me.name.split(' ')[0]}</span>
+          <nav className="nav" aria-label="Primary">
+            {navItems.slice(0, 4).map((item) => (
+              <button key={item.name} className={isActive(item.name) ? 'active' : ''} onClick={() => go(item.name)}>
+                {item.name === 'create' ? 'Post a ticket' : item.label}
               </button>
-              <label className="switcher">
-                <span>Act as</span>
-                <select value={currentUserId} onChange={(e) => { setCurrentUserId(e.target.value); say('Switched demo account.'); }}>
-                  {db.users.map((u) => (
-                    <option key={u.id} value={u.id}>{u.name}{u.role === 'admin' ? ' (admin)' : ''}</option>
-                  ))}
-                </select>
-              </label>
-            </>
-          ) : (
-            <button className="btn btn-primary" onClick={() => go('auth')}>Sign in</button>
-          )}
+            ))}
+            {me?.role === 'admin' && (
+              <button className={view.name === 'admin' ? 'active' : ''} onClick={() => go('admin')}>Admin</button>
+            )}
+          </nav>
+          <div className="header-actions">
+            {me ? (
+              <>
+                <button
+                  className={`icon-btn ${view.name === 'notifications' ? 'active' : ''}`}
+                  onClick={() => go('notifications')}
+                  aria-label={unread ? `Alerts, ${unread} unread` : 'Alerts'}
+                >
+                  <Icon name="bell" size={20} />
+                  {unread > 0 && <span className="badge">{unread}</span>}
+                </button>
+                <button className="person-button" onClick={() => go('profile')} aria-label="Your account">
+                  <Avatar user={me} size={34} />
+                  <span className="person-meta">
+                    <strong>{me.name.split(' ')[0]}</strong>
+                    <small>{tierLabel(me.tier).split(',')[0]}</small>
+                  </span>
+                </button>
+                <label className="switcher" title="Demo only, switch who you are acting as">
+                  <span>Demo, act as</span>
+                  <select value={currentUserId} onChange={(e) => { setCurrentUserId(e.target.value); say('Switched demo account.'); }}>
+                    {db.users.map((u) => (
+                      <option key={u.id} value={u.id}>{u.name}{u.role === 'admin' ? ' (admin)' : ''}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            ) : (
+              <button className="btn btn-primary" onClick={() => go('auth')}>Sign in</button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -170,9 +270,22 @@ export default function App() {
         )}
       </main>
 
+
+      <nav className="bottom-nav" aria-label="Mobile">
+        {navItems.filter((i) => i.name !== 'wallet').map((item) => (
+          <button key={item.name} className={isActive(item.name) ? 'active' : ''} onClick={() => go(item.name)}>
+            <span className="bottom-icon">
+              <Icon name={item.icon} size={22} />
+              {item.badge > 0 && <span className="badge">{item.badge}</span>}
+            </span>
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
+
       <footer className="footer">
         <div>
-          <strong>MIDUMAN</strong>
+          <span className="footer-brand"><span className="logo-mark light">M</span> MIDUMAN</span>
           <p>The middleman between the person who needs it done and the person who is there.</p>
         </div>
         <div>
@@ -188,7 +301,21 @@ export default function App() {
 }
 
 function Home({ db, go }) {
-  const live = db.tickets.filter((t) => ['live', 'in-discussion'].includes(t.status)).slice(0, 3);
+  const live = db.tickets.filter((t) => ['live', 'in-discussion'].includes(t.status));
+  const steps = [
+    ['Post a ticket', 'Name the need, write the brief, set the execution location and the amount you are willing to pay.'],
+    ['People there respond', 'Users in that location are notified. Interested executors show as a count on your ticket. They cannot message you first.'],
+    ['You open the chats', 'Only you, the creator, can open a private chat with each interested person, inside the ticket. Agree the price there.'],
+    ['Pay into escrow', 'You pay the agreed price plus 10 percent. The executor sees proof the money is held before starting work.'],
+    ['Confirm and release', 'The executor delivers with proof and your delivery code. You confirm, MIDUMAN releases payment minus the executor 10 percent.'],
+  ];
+  const trust = [
+    ['No work before escrow', 'The executor sees proof the money is held before starting, so nobody works on a promise.'],
+    ['Delivery code and proof', 'Item tickets close with a code only the receiver holds, plus a proof note on record.'],
+    ['Declared contents only', 'Unknown sealed packages are banned. The executor may inspect before accepting custody.'],
+    ['Disputes freeze release', 'Either side can open a dispute. The money stays held until MIDUMAN decides from the evidence.'],
+    ['Verified payouts', 'Payment goes only to a bank account whose name matches the verified executor.'],
+  ];
   return (
     <>
       <section className="hero">
@@ -204,9 +331,15 @@ function Home({ db, go }) {
             <button className="btn btn-primary btn-large" onClick={() => go('create')}>Post a ticket</button>
             <button className="btn btn-ghost btn-large" onClick={() => go('feed')}>Browse tickets near you</button>
           </div>
+          <div className="hero-trust">
+            <span><Icon name="shield" size={17} /> Escrow held in the middle</span>
+            <span><Icon name="check" size={17} /> 10 percent from each side, shown upfront</span>
+            <span><Icon name="pin" size={17} /> People in the exact location</span>
+          </div>
           <p className="hero-note">Example: you are in Victoria Island and need a bag brought from FUTA, Akure to Lagos. Someone already travelling that route can carry it, with the money held safely in the middle.</p>
         </div>
         <div className="hero-panel card">
+          <p className="eyebrow">Transparent fees</p>
           <h2>How the fee works</h2>
           <p className="muted">MIDUMAN takes 10 percent from each side, 20 percent in total. Shown clearly before anyone pays.</p>
           <FeeTable price={100000} />
@@ -215,57 +348,73 @@ function Home({ db, go }) {
       </section>
 
       <section className="section">
-        <h2>How it works</h2>
-        <div className="steps">
-          {[
-            ['1. Post a ticket', 'Name the need, write the brief, set the execution location and the amount you are willing to pay.'],
-            ['2. People there respond', 'Users in that location are notified. Interested executors show as a count on your ticket. They cannot message you first.'],
-            ['3. You open the chats', 'Only you, the creator, can open a private chat with each interested person, inside the ticket. Agree the price there.'],
-            ['4. Pay into escrow', 'You pay the agreed price plus 10 percent. The executor sees proof the money is held before starting work.'],
-            ['5. Confirm and release', 'The executor delivers with proof and your delivery code. You confirm, MIDUMAN releases payment minus the executor 10 percent.'],
-          ].map(([title, text]) => (
-            <article className="card step" key={title}><h3>{title}</h3><p className="muted">{text}</p></article>
-          ))}
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Categories</p>
+            <h2>What people post</h2>
+          </div>
+          <button className="link-button" onClick={() => go('create')}>Post in a category</button>
         </div>
+        <Carousel label="Swipe through categories" className="category-carousel">
+          {CATEGORIES.map((c) => (
+            <article className="card category-card" key={c.id} onClick={() => go('feed')}>
+              <span className="category-icon"><Icon name={c.id === 'travel-carry' ? 'pin' : c.id === 'documents' ? 'ticket' : 'shield'} size={22} /></span>
+              <h3>{c.name}</h3>
+              <p className="muted">{c.blurb}</p>
+              <span className="card-link">See tickets</span>
+            </article>
+          ))}
+        </Carousel>
       </section>
 
-      <section className="section split">
-        <div>
-          <h2>Why escrow matters</h2>
-          <p className="muted">
-            The person paying fears losing money to a stranger. The person doing the work fears not being paid.
-            MIDUMAN holds the money in the middle through a licensed payment partner, so neither side has to trust
-            the other with cash up front. Deals agreed outside the app are not protected.
-          </p>
-          <ul className="check-list">
-            <li>No work before escrow is funded</li>
-            <li>Delivery code and photo proof on item tickets</li>
-            <li>Contents declaration, unknown sealed packages are banned</li>
-            <li>Dispute freezes release until MIDUMAN decides</li>
-            <li>Payout only to a bank account matching the verified name</li>
-          </ul>
-        </div>
-        <div className="card">
-          <h3>Categories at launch</h3>
-          <div className="category-grid">
-            {CATEGORIES.map((c) => (
-              <div key={c.id} className="category-item">
-                <strong>{c.name}</strong>
-                <p className="muted small">{c.blurb}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+      <section className="section band">
+        <p className="eyebrow">The flow</p>
+        <h2>How it works</h2>
+        <Carousel label="Five steps, swipe" className="steps-carousel">
+          {steps.map(([title, text], i) => (
+            <article className="card step" key={title}>
+              <span className="step-number">{i + 1}</span>
+              <h3>{title}</h3>
+              <p className="muted">{text}</p>
+            </article>
+          ))}
+        </Carousel>
       </section>
 
       <section className="section">
         <div className="section-head">
-          <h2>Live tickets</h2>
+          <div>
+            <p className="eyebrow">Live now</p>
+            <h2>Live tickets</h2>
+          </div>
           <button className="link-button" onClick={() => go('feed')}>See all tickets</button>
         </div>
-        <div className="ticket-grid">
-          {live.map((t) => <TicketCard key={t.id} db={db} ticket={t} onOpen={(id) => go('ticket', id)} />)}
-        </div>
+        {live.length === 0 ? (
+          <div className="card empty">No live tickets right now. Post the first one.</div>
+        ) : (
+          <Carousel label="Swipe through live tickets" className="tickets-carousel">
+            {live.map((t) => <TicketCard key={t.id} db={db} ticket={t} onOpen={(id) => go('ticket', id)} />)}
+          </Carousel>
+        )}
+      </section>
+
+      <section className="section band">
+        <p className="eyebrow">Trust</p>
+        <h2>Why escrow matters</h2>
+        <p className="muted section-intro">
+          The person paying fears losing money to a stranger. The person doing the work fears not being paid.
+          MIDUMAN holds the money in the middle through a licensed payment partner, so neither side has to trust
+          the other with cash up front. Deals agreed outside the app are not protected.
+        </p>
+        <Carousel label="Trust rules, swipe" className="trust-carousel">
+          {trust.map(([title, text]) => (
+            <article className="card trust-card" key={title}>
+              <span className="category-icon amber"><Icon name="shield" size={22} /></span>
+              <h3>{title}</h3>
+              <p className="muted">{text}</p>
+            </article>
+          ))}
+        </Carousel>
       </section>
     </>
   );
@@ -289,8 +438,15 @@ function Feed({ db, go, me }) {
   );
   return (
     <section className="section">
-      <h1>Tickets</h1>
-      <p className="muted">Filter by where the work happens. Express interest, and the creator decides who to chat with.</p>
+      <PageHead eyebrow="Marketplace" title="Tickets"
+        sub="Filter by where the work happens. Express interest, and the creator decides who to chat with."
+        action={<button className="btn btn-primary" onClick={() => go('create')}>Post a ticket</button>} />
+      <div className="chip-row" role="tablist" aria-label="Categories">
+        <button className={category === 'all' ? 'chip active' : 'chip'} onClick={() => setCategory('all')}>All</button>
+        {CATEGORIES.map((c) => (
+          <button key={c.id} className={category === c.id ? 'chip active' : 'chip'} onClick={() => setCategory(c.id)}>{c.name}</button>
+        ))}
+      </div>
       <div className="filters card">
         <label>Execution location
           <select value={location} onChange={(e) => setLocation(e.target.value)}>
@@ -314,8 +470,13 @@ function Feed({ db, go, me }) {
           </label>
         )}
       </div>
+      <p className="muted small result-count">{tickets.length} {tickets.length === 1 ? 'ticket' : 'tickets'} found</p>
       {tickets.length === 0 ? (
-        <div className="card empty">No tickets match. Try another location, or post the first ticket there.</div>
+        <div className="card empty">
+          <strong>No tickets match.</strong>
+          <p>Try another location, or post the first ticket there.</p>
+          <button className="btn btn-primary" onClick={() => go('create')}>Post a ticket</button>
+        </div>
       ) : (
         <div className="ticket-grid">
           {tickets.map((t) => <TicketCard key={t.id} db={db} ticket={t} onOpen={(id) => go('ticket', id)} />)}
@@ -361,8 +522,8 @@ function Auth({ db, update, setCurrentUserId, go, say }) {
 
   return (
     <section className="section narrow">
-      <h1>{mode === 'signin' ? 'Sign in' : 'Create your account'}</h1>
-      <p className="muted">Demo auth only. No password is stored or checked in this prototype.</p>
+      <PageHead eyebrow="Account" title={mode === 'signin' ? 'Welcome back' : 'Create your account'}
+        sub="Demo auth only. No password is stored or checked in this prototype." />
       <div className="tabs">
         <button className={mode === 'signin' ? 'active' : ''} onClick={() => setMode('signin')}>Sign in</button>
         <button className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>Sign up</button>
@@ -444,15 +605,17 @@ function CreateTicket({ db, me, update, go, say }) {
 
   return (
     <section className="section narrow">
-      <h1>Post a ticket</h1>
-      <p className="muted">Be honest and complete in the brief. Hidden work is grounds for dispute. Unknown sealed packages, cash, cards and illegal items are banned.</p>
-      <form className="card stack" onSubmit={submit}>
+      <PageHead eyebrow="New ticket" title="Post a ticket"
+        sub="Be honest and complete in the brief. Hidden work is grounds for dispute. Unknown sealed packages, cash, cards and illegal items are banned." />
+      <form className="card stack form-card" onSubmit={submit}>
+        <h2 className="form-step"><span>1</span> What do you need?</h2>
         <label>Ticket name
           <input required value={form.name} onChange={set('name')} placeholder="Bring a bag of clothes from FUTA, Akure to Lagos" />
         </label>
         <label>Brief
           <textarea required rows="5" value={form.brief} onChange={set('brief')} placeholder="What exactly is needed, where pickup and delivery happen, and what success looks like." />
         </label>
+        <h2 className="form-step"><span>2</span> Where and when?</h2>
         <div className="form-grid">
           <label>Category
             <select value={form.category} onChange={set('category')}>
@@ -477,6 +640,7 @@ function CreateTicket({ db, me, update, go, say }) {
             <input required type="date" value={form.deadline} onChange={set('deadline')} />
           </label>
         </div>
+        <h2 className="form-step"><span>3</span> Safety and price check</h2>
         {needsContents && (
           <label>Contents declaration, required for item tickets
             <textarea
@@ -730,7 +894,17 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
 
   return (
     <section className="section">
-      <button className="link-button" onClick={() => go('feed')}>Back to tickets</button>
+      <button className="link-button back-link" onClick={() => go('feed')}><Icon name="chevL" size={16} /> Back to tickets</button>
+      <ol className="progress-steps" aria-label="Ticket progress">
+        {['Live', 'Chat and agree', 'Escrow funded', 'Delivered', 'Completed'].map((label, i) => {
+          const stage = { live: 0, 'in-discussion': 1, 'price-agreed': 1, 'escrow-funded': 2, 'in-progress': 2, delivered: 3, completed: 4, disputed: 3 }[ticket.status] ?? 0;
+          return (
+            <li key={label} className={i < stage ? 'done' : i === stage ? 'current' : ''}>
+              <span>{i < stage ? <Icon name="check" size={14} /> : i + 1}</span>{label}
+            </li>
+          );
+        })}
+      </ol>
       <div className="detail-grid">
         <div className="stack">
           <article className="card">
@@ -752,7 +926,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
               <div><dt>Interested</dt><dd>{interests.length} {interests.length === 1 ? 'person' : 'people'}</dd></div>
               <div>
                 <dt>Creator</dt>
-                <dd className="person"><Avatar user={creator} size={28} /> {creator?.name} · ★ {creator?.rating} · {tierLabel(creator?.tier)}</dd>
+                <dd className="person"><Avatar user={creator} size={28} /> {creator?.name} · <Icon name="star" size={13} /> {creator?.rating} · {tierLabel(creator?.tier)}</dd>
               </div>
               {ticket.acceptedExecutorId && (
                 <div>
@@ -996,6 +1170,7 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
     categoriesFollowed: me.categoriesFollowed,
   });
   const [bank, setBank] = useState(me.bank || { bankName: 'GTBank', accountNumber: '', accountName: me.name });
+  const [settings, setSettings] = useState({ ticketAlerts: true, chatAlerts: true, moneyAlerts: true });
   const toggle = (key, value) =>
     setForm((f) => ({
       ...f,
@@ -1022,60 +1197,176 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
 
   const myTickets = db.tickets.filter((t) => t.creatorId === me.id);
   const myWork = db.tickets.filter((t) => t.acceptedExecutorId === me.id);
+  const myInterests = db.interests.filter((i) => i.executorId === me.id);
+  const received = db.payouts.filter((p) => p.userId === me.id);
+  const totalReceived = received.reduce((sum, p) => sum + p.amount, 0);
+  const reviews = db.ratings.filter((r) => r.ratedId === me.id);
+  const activity = [
+    ...myTickets.map((t) => ({ id: `c-${t.id}`, ticket: t, label: 'You created this ticket' })),
+    ...myWork.map((t) => ({ id: `w-${t.id}`, ticket: t, label: 'You are the accepted executor' })),
+  ].filter((a, i, arr) => arr.findIndex((x) => x.ticket.id === a.ticket.id) === i).slice(0, 6);
+
+  const trustScore = Math.min(100, Math.round(
+    me.tier * 25 + Math.min(30, me.completed) + Math.max(0, (me.rating - 4) * 20) + (me.bank?.verified ? 10 : 0),
+  ));
+  const nextTier = me.tier >= 2
+    ? 'Highest tier reached. Higher value tickets unlocked in production.'
+    : me.tier === 1
+      ? 'Add ID verification at launch to reach Tier 2 and higher ticket limits.'
+      : 'Verify your payout bank account below to reach Tier 1.';
+  const tierProgress = me.tier >= 2 ? 100 : me.tier === 1 ? 66 : 33;
 
   return (
-    <section className="section">
-      <div className="profile-head card">
-        <Avatar user={me} size={64} />
-        <div>
-          <h1>{me.name}</h1>
-          <p className="muted">{me.email} · {me.homeLocation} · Joined {me.joined}</p>
-          <p><strong>{tierLabel(me.tier)}</strong> · ★ {me.rating} · {me.completed} completed tickets</p>
+    <section className="section account-page">
+      <div className="account-hero">
+        <div className="account-identity">
+          <span className="account-avatar-wrap">
+            <Avatar user={me} size={84} />
+            {me.tier >= 2 && <span className="verified-badge" title="ID verified"><Icon name="check" size={14} /></span>}
+          </span>
+          <div>
+            <p className="eyebrow light">Your account</p>
+            <h1>{me.name}</h1>
+            <p className="account-sub">
+              <Icon name="pin" size={15} /> {me.homeLocation} · Joined {me.joined}
+            </p>
+            <p className="account-sub">{me.email} · {me.phone}</p>
+            <span className="tier-badge"><Icon name="shield" size={15} /> {tierLabel(me.tier)}</span>
+          </div>
         </div>
-        <div className="action-row">
-          <button className="btn btn-ghost" onClick={() => { setCurrentUserId(null); go('home'); }}>Sign out</button>
-          <button className="btn btn-ghost" onClick={() => { resetDemo(); go('home'); }}>Reset demo</button>
+        <div className="account-hero-stats">
+          <div><strong><Icon name="star" size={17} /> {me.rating}</strong><span>Rating</span></div>
+          <div><strong>{me.completed}</strong><span>Completed</span></div>
+          <div><strong>{myTickets.length}</strong><span>Tickets posted</span></div>
+          <div><strong>{naira(totalReceived)}</strong><span>Received, demo</span></div>
         </div>
       </div>
 
-      <div className="detail-grid">
-        <form className="card stack" onSubmit={saveProfile}>
-          <h2>Profile</h2>
-          <label>Full name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-          <label>Phone<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-          <label>Home location
-            <select value={form.homeLocation} onChange={(e) => setForm({ ...form, homeLocation: e.target.value })}>
-              {LOCATIONS.map((l) => <option key={l}>{l}</option>)}
-            </select>
-          </label>
-          <fieldset>
-            <legend>Locations you serve, you get notified for tickets there</legend>
-            <div className="check-grid">
-              {LOCATIONS.map((l) => (
-                <label key={l} className="check-label">
-                  <input type="checkbox" checked={form.locationsServed.includes(l)} onChange={() => toggle('locationsServed', l)} />
-                  {l}
-                </label>
-              ))}
+      <div className="account-grid">
+        <div className="stack">
+          <article className="card trust-card-panel">
+            <div className="section-head">
+              <h2>Trust and verification</h2>
+              <strong className="trust-score">{trustScore}<small>/100</small></strong>
             </div>
-          </fieldset>
-          <fieldset>
-            <legend>Categories you follow</legend>
-            <div className="check-grid">
-              {CATEGORIES.map((c) => (
-                <label key={c.id} className="check-label">
-                  <input type="checkbox" checked={form.categoriesFollowed.includes(c.id)} onChange={() => toggle('categoriesFollowed', c.id)} />
-                  {c.name}
-                </label>
-              ))}
+            <div className="progress-track" aria-label={`Trust score ${trustScore} of 100`}>
+              <span style={{ width: `${trustScore}%` }} />
             </div>
-          </fieldset>
-          <button className="btn btn-primary">Save profile</button>
-        </form>
+            <ol className="tier-steps">
+              {['Tier 0, registered', 'Tier 1, payout ready', 'Tier 2, ID verified'].map((label, i) => (
+                <li key={label} className={i <= me.tier ? 'done' : ''}>
+                  <span>{i <= me.tier ? <Icon name="check" size={13} /> : i}</span>{label}
+                </li>
+              ))}
+            </ol>
+            <div className="progress-track slim"><span style={{ width: `${tierProgress}%` }} /></div>
+            <p className="muted small">{nextTier}</p>
+          </article>
+
+          <article className="card">
+            <div className="section-head">
+              <h2>Your tickets</h2>
+              <button className="link-button" onClick={() => go('feed')}>Browse all</button>
+            </div>
+            <div className="mini-stats">
+              <div><strong>{myTickets.length}</strong><span>Created</span></div>
+              <div><strong>{myWork.length}</strong><span>Accepted work</span></div>
+              <div><strong>{myInterests.length}</strong><span>Interest sent</span></div>
+            </div>
+            {activity.length === 0 ? (
+              <div className="empty compact">
+                <strong>No ticket activity yet.</strong>
+                <p>Post a ticket or express interest in one near you.</p>
+                <button className="btn btn-primary" onClick={() => go('create')}>Post a ticket</button>
+              </div>
+            ) : (
+              <div className="stack">
+                {activity.map(({ id, ticket, label }) => (
+                  <button key={id} className="account-row" onClick={() => go('ticket', ticket.id)}>
+                    <span>
+                      <strong>{ticket.name}</strong>
+                      <small>{label} · {ticket.executionLocation}</small>
+                    </span>
+                    <StatusTag status={ticket.status} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </article>
+
+          <article className="card">
+            <h2>Reviews about you</h2>
+            {reviews.length === 0 ? (
+              <p className="muted">No reviews yet in this demo. Completed tickets bring ratings from the other side.</p>
+            ) : (
+              <div className="stack">
+                {reviews.map((r) => (
+                  <div className="review-row" key={r.id}>
+                    <Avatar user={userById(db, r.raterId)} size={36} />
+                    <div>
+                      <strong>{userById(db, r.raterId)?.name} · <Icon name="star" size={13} /> {r.score}</strong>
+                      <p className="muted small">{r.review || 'No written review.'}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </article>
+
+          <form className="card stack form-card" onSubmit={saveProfile}>
+            <h2>Profile details</h2>
+            <div className="form-grid">
+              <label>Full name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+              <label>Phone<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+            </div>
+            <label>Home location
+              <select value={form.homeLocation} onChange={(e) => setForm({ ...form, homeLocation: e.target.value })}>
+                {LOCATIONS.map((l) => <option key={l}>{l}</option>)}
+              </select>
+            </label>
+            <fieldset>
+              <legend>Locations you serve</legend>
+              <p className="muted small">You get notified for new tickets in these places. Selected, {form.locationsServed.length}.</p>
+              <div className="check-grid">
+                {LOCATIONS.map((l) => (
+                  <label key={l} className={`check-label chip-check ${form.locationsServed.includes(l) ? 'on' : ''}`}>
+                    <input type="checkbox" checked={form.locationsServed.includes(l)} onChange={() => toggle('locationsServed', l)} />
+                    {l}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Categories you follow</legend>
+              <div className="check-grid">
+                {CATEGORIES.map((c) => (
+                  <label key={c.id} className={`check-label chip-check ${form.categoriesFollowed.includes(c.id) ? 'on' : ''}`}>
+                    <input type="checkbox" checked={form.categoriesFollowed.includes(c.id)} onChange={() => toggle('categoriesFollowed', c.id)} />
+                    {c.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <button className="btn btn-primary">Save profile</button>
+          </form>
+        </div>
 
         <div className="stack">
-          <form className="card stack" onSubmit={saveBank}>
-            <h2>Payout bank details</h2>
+          <form className="card stack form-card payout-card" onSubmit={saveBank}>
+            <p className="eyebrow">Payouts</p>
+            <h2>Payout bank account</h2>
+            {me.bank?.verified ? (
+              <div className="bank-summary">
+                <span className="category-icon"><Icon name="wallet" size={22} /></span>
+                <div>
+                  <strong>{me.bank.bankName}</strong>
+                  <p className="muted small">Account ending {me.bank.accountNumber.slice(-4)} · {me.bank.accountName}</p>
+                  <span className="verified-line"><Icon name="check" size={14} /> Verified for demo payout</span>
+                </div>
+              </div>
+            ) : (
+              <div className="notice">No payout account yet. Add one to reach Tier 1 and receive payment for tickets you execute.</div>
+            )}
             <p className="muted small">Payout goes only to an account whose name matches your verified name. Demo check only.</p>
             <label>Bank
               <select value={bank.bankName} onChange={(e) => setBank({ ...bank, bankName: e.target.value })}>
@@ -1088,29 +1379,45 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
             <label>Account name
               <input value={bank.accountName} onChange={(e) => setBank({ ...bank, accountName: e.target.value })} />
             </label>
-            {me.bank?.verified && <div className="notice">Verified for demo payout, {me.bank.bankName} ending {me.bank.accountNumber.slice(-4)}.</div>}
             <button className="btn btn-primary">Verify and save payout account</button>
+            <button type="button" className="btn btn-ghost" onClick={() => go('wallet')}>Open wallet and history</button>
           </form>
 
           <article className="card">
-            <h2>Verification tiers</h2>
-            <ul className="check-list">
-              <li>Tier 0, registered. Browse and create tickets.</li>
-              <li>Tier 1, payout ready. Bank name matches, execute tickets up to the set limit.</li>
-              <li>Tier 2, ID verified. Higher limits and a badge on your profile.</li>
-            </ul>
-            <p className="muted">You are currently <strong>{tierLabel(me.tier)}</strong>.</p>
+            <h2>Settings</h2>
+            <div className="settings-list">
+              {[
+                ['ticketAlerts', 'New ticket alerts', 'Tickets posted in locations you serve'],
+                ['chatAlerts', 'Chat alerts', 'New messages inside your tickets'],
+                ['moneyAlerts', 'Money alerts', 'Escrow funded, released and refunds'],
+              ].map(([key, label, sub]) => (
+                <label className="setting-row" key={key}>
+                  <span><strong>{label}</strong><small>{sub}</small></span>
+                  <input
+                    type="checkbox"
+                    className="switch"
+                    checked={settings[key]}
+                    onChange={() => { setSettings({ ...settings, [key]: !settings[key] }); say('Preference saved for this demo session.'); }}
+                  />
+                </label>
+              ))}
+              <div className="setting-row">
+                <span><strong>Security</strong><small>Phone verification and ID checks arrive with the real backend.</small></span>
+                <span className="status">{tierLabel(me.tier).split(',')[0]}</span>
+              </div>
+              <button type="button" className="setting-row as-button" onClick={() => go('notifications')}>
+                <span><strong>Notification inbox</strong><small>Review ticket and money updates</small></span>
+                <Icon name="chevR" size={18} />
+              </button>
+            </div>
           </article>
 
-          <article className="card">
-            <h2>Your activity</h2>
-            <p className="muted">{myTickets.length} tickets created · {myWork.length} tickets accepted as executor</p>
-            <div className="stack">
-              {[...myTickets, ...myWork].slice(0, 6).map((t) => (
-                <button key={t.id} className="account-row" onClick={() => go('ticket', t.id)}>
-                  <span><strong>{t.name}</strong><small>{STATUS_LABELS[t.status]} · {t.executionLocation}</small></span>
-                </button>
-              ))}
+          <article className="card danger-zone">
+            <h2>Session</h2>
+            <p className="muted small">Sign out of this demo account, or reset all demo data back to the seeded tickets.</p>
+            <div className="action-row">
+              <button className="btn btn-ghost" onClick={() => { setCurrentUserId(null); go('home'); say('Signed out.'); }}>Sign out</button>
+              <button className="btn btn-danger" onClick={() => { resetDemo(); go('home'); say('Demo data reset.'); }}>Reset demo data</button>
             </div>
           </article>
         </div>
@@ -1132,8 +1439,9 @@ function Wallet({ db, me, go }) {
   const totalReceived = received.reduce((sum, p) => sum + p.amount, 0);
   return (
     <section className="section">
-      <h1>Wallet and payout history</h1>
-      <p className="muted">Demo ledger. In production the payment partner moves the money and MIDUMAN keeps the record.</p>
+      <PageHead eyebrow="Money" title="Wallet"
+        sub="Demo ledger. In production the payment partner moves the money and MIDUMAN keeps the record."
+        action={<button className="btn btn-ghost" onClick={() => go('profile')}>Payout account</button>} />
       <div className="stat-grid">
         <div className="card stat"><span>Received in demo</span><strong>{naira(totalReceived)}</strong></div>
         <div className="card stat"><span>Escrow you funded</span><strong>{naira(paidEscrows.reduce((s, e) => s + e.creatorPays, 0))}</strong></div>
@@ -1178,12 +1486,11 @@ function Notifications({ db, me, update, go }) {
     update((next) => next.notifications.forEach((n) => { if (n.userId === me.id) n.read = true; }));
   return (
     <section className="section narrow">
-      <div className="section-head">
-        <h1>Alerts</h1>
-        <button className="link-button" onClick={markAll}>Mark all read</button>
-      </div>
+      <PageHead eyebrow="Inbox" title="Alerts"
+        sub="Ticket interest, chats, escrow and payout updates."
+        action={<button className="btn btn-ghost" onClick={markAll}>Mark all read</button>} />
       <div className="stack">
-        {list.length === 0 && <div className="card empty">No alerts yet.</div>}
+        {list.length === 0 && <div className="card empty"><strong>No alerts yet.</strong><p>New ticket activity will show here.</p></div>}
         {list.map((n) => (
           <button
             key={n.id}
@@ -1248,9 +1555,9 @@ function Admin({ db, update, go, say }) {
   };
 
   return (
-    <section className="section">
-      <h1>Admin</h1>
-      <p className="muted">Demo operations view. Dispute decisions move demo money only.</p>
+    <section className="section admin-page">
+      <PageHead eyebrow="Operations" title="Admin"
+        sub="Demo operations view. Dispute decisions move demo money only." />
       <div className="stat-grid">
         <div className="card stat"><span>Users</span><strong>{db.users.length}</strong></div>
         <div className="card stat"><span>Tickets</span><strong>{db.tickets.length}</strong></div>
