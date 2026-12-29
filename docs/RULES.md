@@ -1,0 +1,87 @@
+# MIDUMAN Platform Rules
+
+These rules protect creators, executors and MIDUMAN. They will become the public terms of use, written in plain language, and must be reviewed by a Nigerian lawyer before launch. Escrow and payment handling must also be structured with a licensed payment partner so MIDUMAN is not holding customer funds outside a compliant arrangement.
+
+## 1. General rules
+
+- One person, one account. Accounts are not transferable.
+- All negotiation, agreement and payment for a ticket happen inside MIDUMAN. Moving a deal off platform to avoid fees removes escrow protection and can lead to account suspension.
+- No work before escrow is funded. An executor who starts early does so at their own risk.
+- Both sides must keep communication respectful. Threats, harassment and discrimination lead to suspension.
+- MIDUMAN can pause, cancel or refund a ticket where fraud, illegality or safety risk is suspected.
+
+## 2. Ticket rules
+
+- The brief must be honest and complete. Hidden work discovered later is grounds for renegotiation in chat before escrow, or dispute after escrow.
+- The execution location must be where the work actually happens.
+- The amount offered must be genuine. Bait pricing to attract chats is not allowed.
+- Deadlines must be realistic. Executors must say in chat if they cannot meet a deadline before accepting.
+- Item tickets require a photo and a contents declaration. The executor may open and inspect items in the creator or sender presence, or on video, before accepting custody.
+- High value items must be declared as high value. Undeclared valuables are carried at the creator risk and may exceed platform liability limits.
+
+## 3. Prohibited tickets
+
+MIDUMAN will not carry or arrange any of the following.
+
+- Illegal goods, drugs, weapons, ammunition, or stolen property.
+- Unknown sealed packages where the creator refuses contents declaration or inspection.
+- Cash movement, bank cards, SIM cards, or use of another person bank account.
+- Impersonation, signing documents for another person, or collecting official documents by deception.
+- Exam malpractice, academic impersonation, or buying certificates.
+- Anything involving minors travelling or being handed over.
+- Hazardous materials, perishables that cannot survive the journey, and live animals in the first version.
+- Any task that requires breaking the law, trespassing, or deceiving a third party.
+
+MIDUMAN can add categories to this list at any time and remove tickets without notice where safety requires it.
+
+## 4. Identity and payout rules
+
+- Phone verification is required to create or execute tickets.
+- Payout bank account name must match the verified account name.
+- ID verification is required above set ticket value limits.
+- False identity, borrowed accounts and mule accounts lead to permanent ban and withholding of funds pending investigation and lawful process.
+
+## 5. Payment, release and refund rules
+
+- The creator pays the agreed price plus the 10 percent creator fee into escrow.
+- On confirmed success, the executor receives the agreed price minus the 10 percent executor fee. MIDUMAN keeps 20 percent of the agreed price in total.
+- The creator confirms success, or the confirmation window expires with delivery proof on record, before release.
+- If the executor fails to perform and no valid proof exists, the creator is refunded the escrow amount. MIDUMAN fee is not charged on a full refund for non performance.
+- If the creator cancels after the executor has started work in good faith, MIDUMAN may award part payment for work done, based on evidence.
+- Partial completion can result in partial release and partial refund, decided from chat records and proof.
+- Chargebacks and payment fraud lead to account suspension and recovery action.
+
+## 6. Disputes
+
+- Either side can open a dispute on a funded ticket. Opening a dispute freezes release.
+- Both sides submit evidence in the ticket. Chat history, photos, delivery code records, receipts and location stamps are the evidence base.
+- MIDUMAN reviews and decides. Target decision time is 72 hours from complete evidence.
+- Decisions can be full release, full refund, or a split.
+- Repeated bad faith disputes affect ratings and can lead to suspension.
+- MIDUMAN decision is final within the platform, without removing either party legal rights outside it.
+
+## 7. Safety rules
+
+- Meet in public places for pickup and delivery where possible.
+- Share exact home addresses only inside a funded ticket, only where needed.
+- Executors may refuse an item or task on arrival if it differs from the brief or feels unsafe, and must report it in the ticket immediately.
+- Creators must not pressure executors to carry undeclared items or break platform rules.
+- Report threats or offline pressure through the ticket report button.
+
+## 8. Ratings and conduct
+
+- Both sides rate after completion. Ratings cannot be edited after submission except by MIDUMAN where abuse is proven.
+- Fake tickets, fake completions and rating manipulation lead to suspension.
+- Spam tickets and mass unsolicited offers are not allowed. Executors express interest, creators open chats. That order protects creators from inbox flooding.
+
+## 9. Privacy
+
+- MIDUMAN collects only information needed to run tickets, verify identity, move money and resolve disputes.
+- Personal data is handled under the Nigeria Data Protection Act. Users can request access, correction and deletion subject to legal and financial record duties.
+- Chat records are retained for dispute and safety purposes for a defined period stated in the privacy policy.
+
+## 10. Liability
+
+- MIDUMAN is the middleman and escrow operator, not the executor of tickets.
+- MIDUMAN liability for lost or damaged items is limited to the escrow amount and any declared value cover purchased, unless negligence by MIDUMAN is proven.
+- Users remain responsible for the legality of their tickets and items.
