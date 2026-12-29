@@ -6,6 +6,60 @@ A user who needs something done creates a ticket stating the need, the brief, th
 
 Example. A user in Victoria Island, Lagos needs someone travelling from FUTA, Akure to Lagos to bring a bag of clothes. The user creates a ticket for Akure, people in Akure are notified, they discuss the brief and agree a price, the creator pays escrow, and payment is released when the bag is delivered and confirmed.
 
+## First version, demo prototype
+
+This repository now contains a working mobile first web app prototype (Vite and React) that demonstrates the full ticket lifecycle end to end with seeded demo data persisted in browser localStorage.
+
+### Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Production build check:
+
+```bash
+npm run build
+npm run preview
+```
+
+### Demo flow to test
+
+1. The app opens signed in as Ayotunde, creator of the FUTA, Akure to Lagos bag of clothes ticket. Open that ticket from Live tickets. Two executors are already interested.
+2. As creator, start a chat with Tobi. Send a message, then use the Act as switcher in the header to become Tobi Adeyemi and reply. Note Tobi could not message first, only express interest.
+3. In chat, either side proposes a price, the other side accepts. Other chats close automatically.
+4. Switch back to the creator and pay into demo escrow. The breakdown shows agreed price, creator pays plus 10 percent, executor receives minus 10 percent, MIDUMAN keeps 20 percent.
+5. Switch to the executor. Escrow funded proof is visible. Start work, then mark delivered with a proof note and the delivery code. The code is shown only to the creator once escrow is funded, so read it as creator first, or use 4821 for the seeded FUTA ticket.
+6. Switch to the creator and confirm success to release the demo payout, or open a dispute instead and resolve it as MIDUMAN Admin from the header switcher (release, refund, or 50, 50 split).
+7. Rate each other, then check Wallet for payout history, Alerts for notifications, and Admin for ledger totals.
+
+Demo accounts: Ayotunde Akingbade (creator, Victoria Island), Tobi Adeyemi (executor, FUTA Akure), Funmi Ogunleye (Akure), Chiamaka Eze (Lekki), Ibrahim Musa (Abuja), MIDUMAN Admin. Sign up also works and creates a Tier 0 account. Reset demo data from the footer or profile page.
+
+### What is mock, what is real
+
+Mock in this prototype:
+
+- Auth. Demo accounts, no passwords, no phone one time code.
+- Data. Seeded users and tickets in localStorage, one browser only.
+- Escrow and payouts. `src/lib/payments.js` simulates funding, release, refund and bank verification. No real money moves.
+- Notifications. In app list only, no push, email or SMS.
+- Verification tiers. Displayed and upgraded by the demo bank form, no ID check.
+
+Real logic already in place:
+
+- Ticket lifecycle and status machine, creator only chats, interest counts.
+- Price proposal and acceptance, closing competing chats.
+- 10 plus 10 fee maths in one place, `feeBreakdown` in `src/lib/payments.js`.
+- Delivery code check, dispute freeze, admin resolution, ratings, ledger records.
+
+### Next steps to production
+
+1. Backend. Supabase Postgres with the tables in `docs/MVP_SCOPE.md`, row level security so only the creator can open chats and only ticket parties can read them, Supabase Auth with phone one time code, storage for proof photos, realtime for chat and notifications.
+2. Payments. Implement the `src/lib/payments.js` interface against Paystack or Flutterwave from server functions only. Webhooks confirm escrow funding, transfers pay executors to name matched bank accounts, refunds return to the original method. Structure escrow with the licensed partner and Nigerian legal advice so MIDUMAN does not hold customer funds outside a compliant arrangement.
+3. Trust. ID verification provider, value limits by tier, report and suspend tooling, audit log on every money and status change.
+4. Launch narrow. One corridor first, for example FUTA Akure to Lagos student travel, recruit executors there before inviting creators.
+
 ## Documents
 
 - [Product plan](docs/PRODUCT_PLAN.md). What MIDUMAN is, who it serves, how a ticket flows, and how money moves.
@@ -14,4 +68,4 @@ Example. A user in Victoria Island, Lagos needs someone travelling from FUTA, Ak
 
 ## Status
 
-Planning stage. No production code yet. Payments will run through a licensed payment partner. MIDUMAN must not hold customer funds outside a compliant arrangement.
+Working demo prototype. No backend, no real payments yet. Payments will run through a licensed payment partner. MIDUMAN must not hold customer funds outside a compliant arrangement.
