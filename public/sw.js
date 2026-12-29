@@ -1,4 +1,4 @@
-const CACHE = 'miduman-v1';
+const CACHE = 'miduman-v2';
 const CORE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {

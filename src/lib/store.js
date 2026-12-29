@@ -38,7 +38,7 @@ export function useDb() {
 
   const update = (mutator) =>
     setDb((prev) => {
-      const next = structuredClone(prev);
+      const next = JSON.parse(JSON.stringify(prev));
       mutator(next);
       return next;
     });
