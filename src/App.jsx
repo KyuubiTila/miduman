@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORIES, LOCATIONS, categoryIsItem, categoryName } from './lib/seed.js';
+import { CATEGORIES, CONSTRUCTION_TEMPLATES, LOCATIONS, categoryIsItem, categoryName, isConstructionCategory, templateById } from './lib/seed.js';
+
+const DEMO_VERSION = 'Demo v1.3';
 import { feeBreakdown, naira, payments } from './lib/payments.js';
 import { STATUS_LABELS, notify, uid, useDb } from './lib/store.js';
 
@@ -151,8 +153,8 @@ export default function App() {
   const myNotifications = db.notifications.filter((n) => n.userId === currentUserId);
   const unread = myNotifications.filter((n) => !n.read).length;
 
-  const go = (name, ticketId = null) => {
-    setView({ name, ticketId });
+  const go = (name, ticketId = null, extra = {}) => {
+    setView({ name, ticketId, ...extra });
     window.scrollTo({ top: 0 });
   };
   const say = (text) => {
@@ -232,9 +234,9 @@ export default function App() {
 
       <main>
         {view.name === 'home' && <Home db={db} go={go} />}
-        {view.name === 'feed' && <Feed db={db} go={go} me={me} />}
+        {view.name === 'feed' && <Feed key={view.category || 'all'} db={db} go={go} me={me} initialCategory={view.category || 'all'} />}
         {view.name === 'create' && (
-          <CreateTicket db={db} me={me} update={update} go={go} say={say} />
+          <CreateTicket key={view.templateId || 'blank'} db={db} me={me} update={update} go={go} say={say} initialTemplateId={view.templateId || ''} />
         )}
         {view.name === 'ticket' && (
           <TicketDetail
@@ -289,7 +291,7 @@ export default function App() {
           <p>The middleman between the person who needs it done and the person who is there.</p>
         </div>
         <div>
-          <p>Escrow through a licensed payment partner at launch. Demo build, no real payments.</p>
+          <p>Escrow through a licensed payment partner at launch. Demo build, no real payments. {DEMO_VERSION}, real estate and construction tickets.</p>
           <button className="link-button" onClick={() => { resetDemo(); go('home'); say('Demo data reset.'); }}>
             Reset demo data
           </button>
@@ -357,7 +359,7 @@ function Home({ db, go }) {
         </div>
         <Carousel label="Swipe through categories" className="category-carousel">
           {CATEGORIES.map((c) => (
-            <article className="card category-card" key={c.id} onClick={() => go('feed')}>
+            <article className="card category-card" key={c.id} onClick={() => go('feed', null, { category: c.id })}>
               <span className="category-icon"><Icon name={c.id === 'travel-carry' ? 'pin' : c.id === 'documents' ? 'ticket' : 'shield'} size={22} /></span>
               <h3>{c.name}</h3>
               <p className="muted">{c.blurb}</p>
@@ -379,6 +381,35 @@ function Home({ db, go }) {
             </article>
           ))}
         </Carousel>
+      </section>
+
+
+      <section className="section band construction-band">
+        <p className="eyebrow">Real estate and construction</p>
+        <h2>Building from abroad? Verify before you pay.</h2>
+        <p className="muted section-intro">
+          You are in London, your project is in Ikoyi and your contractor is on finishes.
+          Post a ticket and an independent third party on ground checks the work, sends photo
+          and video proof and a snag list, and your money stays in escrow until the report lands.
+          Inspectors must declare any relationship with the contractor. Contractor staff cannot
+          inspect their own project.
+        </p>
+        <div className="action-row">
+          <button className="btn btn-primary" onClick={() => go('ticket', 't-ikoyi-third-party')}>See the Ikoyi example ticket</button>
+          <button className="btn btn-ghost" onClick={() => go('feed', null, { category: 'property-inspection' })}>Browse property inspection tickets</button>
+        </div>
+        <Carousel label="Construction ticket templates, swipe" className="template-carousel">
+          {CONSTRUCTION_TEMPLATES.map((t) => (
+            <article className="card template-card" key={t.id}>
+              <span className="category-label">{categoryName(t.category)}</span>
+              <h3>{t.name}</h3>
+              <p className="muted">{t.summary}</p>
+              <p className="template-budget">Typical budget {naira(t.budgetMin)} to {naira(t.budgetMax)}</p>
+              <button className="btn btn-primary" onClick={() => go('create', null, { templateId: t.id })}>Use this template</button>
+            </article>
+          ))}
+        </Carousel>
+        <p className="small muted">Inspection is a visual report only. MIDUMAN does not verify land title or certify structures. Title checks need your lawyer, structural sign-off needs a licensed engineer.</p>
       </section>
 
       <section className="section">
@@ -420,9 +451,9 @@ function Home({ db, go }) {
   );
 }
 
-function Feed({ db, go, me }) {
+function Feed({ db, go, me, initialCategory = 'all' }) {
   const [location, setLocation] = useState('all');
-  const [category, setCategory] = useState('all');
+  const [category, setCategory] = useState(initialCategory);
   const [query, setQuery] = useState('');
   const [onlyMine, setOnlyMine] = useState(false);
   const tickets = useMemo(
@@ -559,17 +590,33 @@ function Auth({ db, update, setCurrentUserId, go, say }) {
   );
 }
 
-function CreateTicket({ db, me, update, go, say }) {
+function CreateTicket({ db, me, update, go, say, initialTemplateId = '' }) {
+  const initialTemplate = templateById(initialTemplateId);
+  const [templateId, setTemplateId] = useState(initialTemplateId);
   const [form, setForm] = useState({
-    name: '',
-    brief: '',
-    category: 'travel-carry',
-    executionLocation: 'FUTA, Akure',
+    name: initialTemplate ? initialTemplate.title : '',
+    brief: initialTemplate ? initialTemplate.brief : '',
+    category: initialTemplate ? initialTemplate.category : 'travel-carry',
+    executionLocation: initialTemplate ? 'Ikoyi, Lagos' : 'FUTA, Akure',
     destination: '',
-    offerAmount: '',
+    offerAmount: initialTemplate ? String(initialTemplate.budgetMin) : '',
     deadline: '',
     contentsDeclaration: '',
   });
+  const activeTemplate = templateById(templateId);
+  const applyTemplate = (id) => {
+    setTemplateId(id);
+    const t = templateById(id);
+    if (t) {
+      setForm((f) => ({
+        ...f,
+        name: t.title,
+        brief: t.brief,
+        category: t.category,
+        offerAmount: String(t.budgetMin),
+      }));
+    }
+  };
   if (!me) return null;
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const needsContents = categoryIsItem(form.category);
@@ -589,6 +636,8 @@ function CreateTicket({ db, me, update, go, say }) {
         offerAmount: Number(form.offerAmount),
         deadline: form.deadline,
         contentsDeclaration: form.contentsDeclaration.trim(),
+        templateId: templateId || null,
+        deliverables: activeTemplate ? activeTemplate.deliverables : [],
         status: 'live',
         acceptedExecutorId: null,
         agreedPrice: null,
@@ -608,14 +657,33 @@ function CreateTicket({ db, me, update, go, say }) {
       <PageHead eyebrow="New ticket" title="Post a ticket"
         sub="Be honest and complete in the brief. Hidden work is grounds for dispute. Unknown sealed packages, cash, cards and illegal items are banned." />
       <form className="card stack form-card" onSubmit={submit}>
-        <h2 className="form-step"><span>1</span> What do you need?</h2>
+        <h2 className="form-step"><span>1</span> Start from a template, optional</h2>
+        <label>Real estate and construction templates
+          <select value={templateId} onChange={(e) => applyTemplate(e.target.value)}>
+            <option value="">No template, write my own ticket</option>
+            {CONSTRUCTION_TEMPLATES.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}, typical {naira(t.budgetMin)} to {naira(t.budgetMax)}</option>
+            ))}
+          </select>
+        </label>
+        {activeTemplate && (
+          <div className="template-preview">
+            <p className="muted">{activeTemplate.summary} Edit the title, brief, location and amount below to fit your project.</p>
+            <h3>Deliverables checklist</h3>
+            <ul className="deliverables-list">
+              {activeTemplate.deliverables.map((d) => <li key={d}><Icon name="check" size={15} /> {d}</li>)}
+            </ul>
+            <div className="notice"><strong>Safety and rules.</strong> {activeTemplate.safety}</div>
+          </div>
+        )}
+        <h2 className="form-step"><span>2</span> What do you need?</h2>
         <label>Ticket name
           <input required value={form.name} onChange={set('name')} placeholder="Bring a bag of clothes from FUTA, Akure to Lagos" />
         </label>
         <label>Brief
           <textarea required rows="5" value={form.brief} onChange={set('brief')} placeholder="What exactly is needed, where pickup and delivery happen, and what success looks like." />
         </label>
-        <h2 className="form-step"><span>2</span> Where and when?</h2>
+        <h2 className="form-step"><span>3</span> Where and when?</h2>
         <div className="form-grid">
           <label>Category
             <select value={form.category} onChange={set('category')}>
@@ -640,7 +708,7 @@ function CreateTicket({ db, me, update, go, say }) {
             <input required type="date" value={form.deadline} onChange={set('deadline')} />
           </label>
         </div>
-        <h2 className="form-step"><span>3</span> Safety and price check</h2>
+        <h2 className="form-step"><span>4</span> Safety and price check</h2>
         {needsContents && (
           <label>Contents declaration, required for item tickets
             <textarea
@@ -651,6 +719,13 @@ function CreateTicket({ db, me, update, go, say }) {
               placeholder="Exactly what is inside. The executor may inspect before accepting custody."
             />
           </label>
+        )}
+        {isConstructionCategory(form.category) && (
+          <div className="notice">
+            <strong>Conflict of interest rule.</strong> Inspectors must declare any relationship
+            with your contractor before expressing interest. Contractor staff cannot inspect
+            their own project. Arrange site access permission with the contractor before the visit.
+          </div>
         )}
         {form.offerAmount > 0 && (
           <div>
@@ -675,6 +750,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
   const [busy, setBusy] = useState(false);
   const [rating, setRating] = useState(5);
   const [review, setReview] = useState('');
+  const [conflictDeclared, setConflictDeclared] = useState(false);
 
   if (!ticket) {
     return (
@@ -705,10 +781,14 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
     next.messages.push({ id: uid('m'), chatId, senderId: 'system', text, createdAt: new Date().toISOString() });
   };
 
+  const isConstruction = isConstructionCategory(ticket.category);
   const expressInterest = () => {
     if (!me) return go('auth');
+    if (isConstruction && !conflictDeclared) {
+      return say('Declare first that you have no undisclosed relationship with the contractor on this project.');
+    }
     update((next) => {
-      next.interests.push({ id: uid('i'), ticketId: ticket.id, executorId: me.id, createdAt: new Date().toISOString() });
+      next.interests.push({ id: uid('i'), ticketId: ticket.id, executorId: me.id, conflictDeclaration: isConstruction ? true : undefined, createdAt: new Date().toISOString() });
       notify(next, ticket.creatorId, `${me.name} is interested in your ticket, ${ticket.name}. Only you can open the chat.`, ticket.id);
     });
     say('Interest sent. The creator decides whether to open a chat with you. You cannot message first.');
@@ -917,6 +997,25 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
             {ticket.contentsDeclaration && (
               <div className="notice"><strong>Contents declaration.</strong> {ticket.contentsDeclaration}</div>
             )}
+            {ticket.contractorName && (
+              <div className="notice"><strong>Contractor on this project.</strong> {ticket.contractorName}. The inspector must be independent of this contractor.</div>
+            )}
+            {ticket.deliverables?.length > 0 && (
+              <div className="deliverables-box">
+                <h3>Deliverables checklist</h3>
+                <ul className="deliverables-list">
+                  {ticket.deliverables.map((d) => <li key={d}><Icon name="check" size={15} /> {d}</li>)}
+                </ul>
+                <p className="small muted">The report is visual only. No land title verification and no structural certification on MIDUMAN.</p>
+              </div>
+            )}
+            {isConstruction && (
+              <div className="notice">
+                <strong>Conflict of interest.</strong> Anyone expressing interest must declare any
+                relationship with the contractor. Contractor staff cannot inspect their own project.
+                Site access permission from the owner and contractor is required before any visit.
+              </div>
+            )}
             <dl className="detail-list">
               <div><dt>Execution location</dt><dd>{ticket.executionLocation}</dd></div>
               {ticket.destination && <div><dt>Destination</dt><dd>{ticket.destination}</dd></div>}
@@ -953,7 +1052,15 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
             )}
             <div className="action-row">
               {!isCreator && ticket.status === 'live' && !myInterest && (
-                <button className="btn btn-primary" onClick={expressInterest}>I can attend to this</button>
+                <div className="stack interest-box">
+                  {isConstruction && (
+                    <label className="check-label conflict-check">
+                      <input type="checkbox" checked={conflictDeclared} onChange={(e) => setConflictDeclared(e.target.checked)} />
+                      I declare I have no undisclosed relationship with the contractor on this project, and I am not staff of that contractor.
+                    </label>
+                  )}
+                  <button className="btn btn-primary" disabled={isConstruction && !conflictDeclared} onClick={expressInterest}>I can attend to this</button>
+                </div>
               )}
               {!isCreator && myInterest && !myChat && (
                 <span className="notice inline">Interest sent. Only the creator can open a chat, so wait to be chosen.</span>
@@ -979,6 +1086,10 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                       <span>
                         <strong>{executor?.name}</strong>
                         <small>{executor?.homeLocation} · ★ {executor?.rating} · {executor?.completed} completed · {tierLabel(executor?.tier)}</small>
+                        {executor?.profession && <small>{executor.profession}</small>}
+                        {isConstruction && (
+                          <small>{interest.conflictDeclaration ? 'Conflict declaration made, no undisclosed contractor relationship.' : 'No conflict declaration on record, ask in chat before agreeing.'}</small>
+                        )}
                       </span>
                       <button className="btn btn-primary" onClick={() => openChat(interest.executorId)}>
                         {chat ? 'Open chat' : 'Start chat'}
@@ -1231,6 +1342,7 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
               <Icon name="pin" size={15} /> {me.homeLocation} · Joined {me.joined}
             </p>
             <p className="account-sub">{me.email} · {me.phone}</p>
+            {me.profession && <p className="account-sub">{me.profession}</p>}
             <span className="tier-badge"><Icon name="shield" size={15} /> {tierLabel(me.tier)}</span>
           </div>
         </div>
@@ -1415,6 +1527,7 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
           <article className="card danger-zone">
             <h2>Session</h2>
             <p className="muted small">Sign out of this demo account, or reset all demo data back to the seeded tickets.</p>
+            <p className="small muted">MIDUMAN {DEMO_VERSION}. If your installed app shows an older version, close and reopen it to update.</p>
             <div className="action-row">
               <button className="btn btn-ghost" onClick={() => { setCurrentUserId(null); go('home'); say('Signed out.'); }}>Sign out</button>
               <button className="btn btn-danger" onClick={() => { resetDemo(); go('home'); say('Demo data reset.'); }}>Reset demo data</button>

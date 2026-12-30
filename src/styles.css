@@ -576,3 +576,28 @@ details summary { cursor: pointer; font-weight: 700; color: var(--teal-dark); pa
   .carousel-arrows { display: none; }
   .section-head, .page-head { align-items: flex-start; flex-direction: column; }
 }
+
+/* Real estate and construction */
+.template-carousel .carousel-track > * { flex-basis: min(320px, 86vw); }
+.template-card { display: flex; flex-direction: column; gap: 0.45rem; }
+.template-card p { margin: 0; }
+.template-card .btn { margin-top: auto; align-self: flex-start; }
+.template-budget { font-weight: 750; color: var(--teal-dark); }
+.construction-band .action-row { margin-bottom: 0.6rem; }
+.template-preview {
+  background: var(--teal-tint); border: 1px solid var(--border-soft);
+  border-radius: 16px; padding: 1rem 1.1rem;
+}
+.deliverables-box {
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 16px; padding: 1rem 1.1rem; margin: 1rem 0;
+}
+.deliverables-list { list-style: none; padding: 0; margin: 0.4rem 0 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.deliverables-list li { display: flex; gap: 0.5rem; align-items: flex-start; line-height: 1.45; }
+.deliverables-list svg { color: var(--teal-mid); flex: none; margin-top: 3px; }
+.interest-box { align-items: flex-start; }
+.conflict-check {
+  background: var(--amber-soft); border: 1px solid #f0d7b8; border-radius: 14px;
+  padding: 0.85rem 1rem; line-height: 1.5; align-items: flex-start;
+}
+.conflict-check input { margin-top: 4px; flex: none; }

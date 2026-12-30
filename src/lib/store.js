@@ -14,7 +14,22 @@ export const uid = (prefix) =>
 function loadDb() {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const db = JSON.parse(raw);
+      // Seed migration. Returning demo users keep their own data and
+      // gain any newly seeded users, tickets, interests and alerts.
+      const fresh = seedDb();
+      if ((db.seedVersion || 1) < fresh.seedVersion) {
+        ['users', 'tickets', 'interests', 'notifications'].forEach((key) => {
+          db[key] = db[key] || [];
+          fresh[key].forEach((item) => {
+            if (!db[key].some((x) => x.id === item.id)) db[key].push(item);
+          });
+        });
+        db.seedVersion = fresh.seedVersion;
+      }
+      return db;
+    }
   } catch {
     // fall through to seed
   }

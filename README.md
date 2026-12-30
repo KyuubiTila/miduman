@@ -34,7 +34,11 @@ npm run preview
 6. Switch to the creator and confirm success to release the demo payout, or open a dispute instead and resolve it as MIDUMAN Admin from the header switcher (release, refund, or 50, 50 split).
 7. Rate each other, then check Wallet for payout history, Alerts for notifications, and Admin for ledger totals.
 
-Demo accounts: Ayotunde Akingbade (creator, Victoria Island), Tobi Adeyemi (executor, FUTA Akure), Funmi Ogunleye (Akure), Chiamaka Eze (Lekki), Ibrahim Musa (Abuja), MIDUMAN Admin. Sign up also works and creates a Tier 0 account. Reset demo data from the footer or profile page.
+Demo accounts: Ayotunde Akingbade (creator, Victoria Island), Tobi Adeyemi (executor, FUTA Akure), Funmi Ogunleye (Akure), Chiamaka Eze (Lekki), Ibrahim Musa (Abuja), Mrs Adebayo (diaspora creator, London), Segun Balogun (site engineer and QS, independent inspector, Lagos), MIDUMAN Admin.
+
+### Real estate and construction tickets, Demo v1.3
+
+Three categories, Property inspection, Construction supervision, and Materials and site verification, with ten create-flow templates: third-party project inspection, site progress report, materials verification, land verification visit, snagging and handover, artisan supervision day, BOQ review, rental inspection, fit-out supervision, and materials delivery confirmation. Headline seeded example: Mrs Adebayo in London needs an independent third-party inspection of finishes Nomik Ltd are doing on her Ikoyi project before she releases the next stage payment. Inspectors must declare any relationship with the contractor, and contractor staff cannot inspect their own project. Inspection is a visual report only, no title verification and no structural certification, see docs/RULES.md section 11. Returning demo browsers gain the new seeded tickets automatically through seed migration, no reset needed. Sign up also works and creates a Tier 0 account. Reset demo data from the footer or profile page.
 
 ### What is mock, what is real
 

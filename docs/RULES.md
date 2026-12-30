@@ -85,3 +85,13 @@ MIDUMAN can add categories to this list at any time and remove tickets without n
 - MIDUMAN is the middleman and escrow operator, not the executor of tickets.
 - MIDUMAN liability for lost or damaged items is limited to the escrow amount and any declared value cover purchased, unless negligence by MIDUMAN is proven.
 - Users remain responsible for the legality of their tickets and items.
+
+## 11. Real estate and construction tickets
+
+- Property inspection, construction supervision and materials verification tickets are visual inspection and reporting only. They are not land title verification, not a survey, not a valuation certificate and not structural certification.
+- Title, ownership and legal checks require the creator own lawyer. Structural sign-off requires a licensed structural engineer engaged directly. MIDUMAN inspectors report what they see, with dated photo and video evidence.
+- Conflict of interest. An inspector or supervisor must declare any relationship with the contractor, developer or seller on the project before expressing interest. Staff of the contractor on a project cannot inspect or supervise their own project. A false declaration is grounds for removal and dispute decision against the executor.
+- Site access. No executor may enter a site or property without permission arranged by the creator with the owner and contractor. Trespass to complete a ticket is prohibited.
+- Site safety. Executors on construction sites must wear PPE, helmet and boots where required, follow site safety instructions, and may refuse unsafe access without penalty.
+- Payment protection. Creators are advised to release stage payments only after the inspection report is received inside MIDUMAN. Inspectors must not accept side payments from contractors, sellers or suppliers connected to a ticket.
+- Materials verification confirms count and visible quality against the invoice or waybill. It does not certify hidden quality, such as concrete strength or reinforcement inside cast elements.
