@@ -54,6 +54,10 @@ Creators add brief photos when posting, performers add before, during and delive
 
 Anti-scam features in the demo: escrow-first warnings, chat safety scanner flagging phone numbers, account numbers, WhatsApp or Telegram moves and pay-direct requests, verification tier value limits enforced on posting, interest and price agreement, delivery code plus proof photo for item and inspection tickets, contents declaration with required item photo, report ticket or user, block user, admin reports queue and flagged messages, trust score explained, new account caution labels, low-price and duplicate ticket warnings, and a Safety centre page.
 
+### Live tickets mobile fit, Demo v1.6
+
+Mobile layout hardening for the live tickets surfaces: feed cards are single column and fully inside the viewport at 320 to 430px, home live-ticket carousel slides are sized from the container with a small peek, category chips and filters stack or scroll internally, and ticket detail progress, media gallery, evidence pack, chat and fee rows fit phone width with no horizontal page scroll and no zoom needed.
+
 ### What is mock, what is real
 
 Mock in this prototype:
