@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONSTRUCTION_TEMPLATES, LOCATIONS, categoryIsItem, categoryName, isConstructionCategory, templateById } from './lib/seed.js';
 
-const DEMO_VERSION = 'Demo v1.3';
+const DEMO_VERSION = 'Demo v1.4';
 import { feeBreakdown, naira, payments } from './lib/payments.js';
 import { STATUS_LABELS, notify, uid, useDb } from './lib/store.js';
 
@@ -291,7 +291,7 @@ export default function App() {
           <p>The middleman between the person who needs it done and the person who is there.</p>
         </div>
         <div>
-          <p>Escrow through a licensed payment partner at launch. Demo build, no real payments. {DEMO_VERSION}, real estate and construction tickets.</p>
+          <p>Escrow through a licensed payment partner at launch. Demo build, no real payments. {DEMO_VERSION}, responsive on every screen, 15 sample tickets.</p>
           <button className="link-button" onClick={() => { resetDemo(); go('home'); say('Demo data reset.'); }}>
             Reset demo data
           </button>

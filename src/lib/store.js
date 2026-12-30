@@ -3,7 +3,7 @@
 // row level security, keeping the same entity shapes (see docs/MVP_SCOPE.md).
 
 import { useEffect, useState } from 'react';
-import { seedDb } from './seed.js';
+import { REMOVED_SEED_TICKET_IDS, seedDb } from './seed.js';
 
 const DB_KEY = 'miduman-demo-db-v1';
 const SESSION_KEY = 'miduman-demo-session-v1';
@@ -20,12 +20,42 @@ function loadDb() {
       // gain any newly seeded users, tickets, interests and alerts.
       const fresh = seedDb();
       if ((db.seedVersion || 1) < fresh.seedVersion) {
-        ['users', 'tickets', 'interests', 'notifications'].forEach((key) => {
+        ['users', 'tickets', 'interests', 'notifications', 'chats', 'messages'].forEach((key) => {
           db[key] = db[key] || [];
           fresh[key].forEach((item) => {
             if (!db[key].some((x) => x.id === item.id)) db[key].push(item);
           });
         });
+        // Refresh descriptive fields on untouched seed tickets so renamed
+        // samples update. Tickets with any activity are left alone.
+        const busy = new Set([
+          ...(db.chats || []).map((c) => c.ticketId),
+          ...(db.escrows || []).map((e) => e.ticketId),
+          ...(db.disputes || []).map((d) => d.ticketId),
+          ...(db.ratings || []).map((r) => r.ticketId),
+        ]);
+        fresh.tickets.forEach((seedTicket) => {
+          const existing = db.tickets.find((t) => t.id === seedTicket.id);
+          if (existing && existing.status === 'live' && !busy.has(existing.id)) {
+            ['name', 'brief', 'category', 'executionLocation', 'destination', 'offerAmount', 'contentsDeclaration']
+              .forEach((field) => { existing[field] = seedTicket[field]; });
+          }
+        });
+        // Retire removed sample tickets only when untouched: still live, no
+        // chat, escrow, dispute or rating, and only seeded interests.
+        // User-created tickets and tickets with user activity always stay.
+        const removable = (db.tickets || []).filter((t) =>
+          REMOVED_SEED_TICKET_IDS.includes(t.id) &&
+          t.status === 'live' &&
+          !busy.has(t.id) &&
+          (db.interests || []).filter((i) => i.ticketId === t.id)
+            .every((i) => /^i-\d+$/.test(i.id)));
+        if (removable.length) {
+          const gone = new Set(removable.map((t) => t.id));
+          db.tickets = db.tickets.filter((t) => !gone.has(t.id));
+          db.interests = (db.interests || []).filter((i) => !gone.has(i.ticketId));
+          db.notifications = (db.notifications || []).filter((n) => !gone.has(n.ticketId));
+        }
         db.seedVersion = fresh.seedVersion;
       }
       return db;

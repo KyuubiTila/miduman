@@ -34,11 +34,17 @@ npm run preview
 6. Switch to the creator and confirm success to release the demo payout, or open a dispute instead and resolve it as MIDUMAN Admin from the header switcher (release, refund, or 50, 50 split).
 7. Rate each other, then check Wallet for payout history, Alerts for notifications, and Admin for ledger totals.
 
-Demo accounts: Ayotunde Akingbade (creator, Victoria Island), Tobi Adeyemi (executor, FUTA Akure), Funmi Ogunleye (Akure), Chiamaka Eze (Lekki), Ibrahim Musa (Abuja), Mrs Adebayo (diaspora creator, London), Segun Balogun (site engineer and QS, independent inspector, Lagos), MIDUMAN Admin.
+Demo accounts: Ayotunde Akingbade (creator, Victoria Island), Tobi Adeyemi (executor, FUTA Akure), Funmi Ogunleye (Akure), Chiamaka Eze (Lekki), Ibrahim Musa (Abuja), Mrs Adebayo (diaspora creator, London), Segun Balogun (site engineer and QS, independent inspector, Lagos), Ngozi Obi (market runner, Ariaria Aba), Yusuf Bello (interstate traveller, Lagos to Abuja), MIDUMAN Admin.
 
 ### Real estate and construction tickets, Demo v1.3
 
 Three categories, Property inspection, Construction supervision, and Materials and site verification, with ten create-flow templates: third-party project inspection, site progress report, materials verification, land verification visit, snagging and handover, artisan supervision day, BOQ review, rental inspection, fit-out supervision, and materials delivery confirmation. Headline seeded example: Mrs Adebayo in London needs an independent third-party inspection of finishes Nomik Ltd are doing on her Ikoyi project before she releases the next stage payment. Inspectors must declare any relationship with the contractor, and contractor staff cannot inspect their own project. Inspection is a visual report only, no title verification and no structural certification, see docs/RULES.md section 11. Returning demo browsers gain the new seeded tickets automatically through seed migration, no reset needed. Sign up also works and creates a Tier 0 account. Reset demo data from the footer or profile page.
+
+### Responsive layout and 15 sample tickets, Demo v1.4
+
+The layout fits screens from 320px phones to large desktops with no horizontal scrolling and no zooming needed, fluid type and spacing, 16px form fields so iPhones do not auto-zoom, 44px tap targets, safe-area bottom navigation on mobile, and carousels and the admin table scrolling only inside their own containers.
+
+Seeded sample tickets are capped at exactly 15, covering daily MIDUMAN use cases: UK diaspora third-party inspection of Nomik Ltd finishes in Ikoyi, FUTA Akure to Lagos bag carry, interstate dispatch with park handover at Jibowu Lagos to Abuja, Ajah materials verification, Ibeju-Lekki land verification from London, Oniru snagging before handover, BOQ review, Ariaria Aba market sourcing and dispatch, FUTA transcript collection, used car inspection in Ikeja, Enugu wedding venue and caterer verification, elderly parent check-in and groceries in Akure, Alaba supplier verification, relocation apartment viewing in Lekki, and forgotten bag retrieval from an Abuja hotel. Thirteen are live, one is in discussion, one is price agreed, so the lifecycle is visible. Returning demo browsers migrate automatically, retired samples are removed only if untouched, and user-created tickets are never deleted.
 
 ### What is mock, what is real
 
