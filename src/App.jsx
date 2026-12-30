@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONSTRUCTION_TEMPLATES, LOCATIONS, categoryIsItem, categoryName, isConstructionCategory, templateById } from './lib/seed.js';
 
-const DEMO_VERSION = 'Demo v1.4';
-import { feeBreakdown, naira, payments } from './lib/payments.js';
+const DEMO_VERSION = 'Demo v1.5';
+import { FEE_COVERS, FEE_TAGLINE, feeBreakdown, naira, payments } from './lib/payments.js';
 import { STATUS_LABELS, notify, uid, useDb } from './lib/store.js';
 
 const userById = (db, id) => db.users.find((u) => u.id === id);
@@ -100,11 +100,11 @@ function FeeTable({ price }) {
   return (
     <div className="fee-table">
       <div><span>Agreed price</span><strong>{naira(b.agreedPrice)}</strong></div>
-      <div><span>Creator fee, 10 percent</span><span>{naira(b.creatorFee)}</span></div>
+      <div><span>Creator fee, 7.5 percent</span><span>{naira(b.creatorFee)}</span></div>
       <div className="fee-total"><span>Creator pays into escrow</span><strong>{naira(b.creatorPays)}</strong></div>
-      <div><span>Executor fee, 10 percent</span><span>{naira(b.executorFee)}</span></div>
+      <div><span>Executor fee, 7.5 percent</span><span>{naira(b.executorFee)}</span></div>
       <div className="fee-total"><span>Executor receives on success</span><strong>{naira(b.executorReceives)}</strong></div>
-      <div><span>MIDUMAN keeps in total</span><span>{naira(b.midumanKeeps)}</span></div>
+      <div><span>MIDUMAN keeps, 15 percent total</span><span>{naira(b.midumanKeeps)}</span></div>
     </div>
   );
 }
@@ -112,12 +112,14 @@ function FeeTable({ price }) {
 function TicketCard({ db, ticket, onOpen }) {
   const creator = userById(db, ticket.creatorId);
   const interest = db.interests.filter((i) => i.ticketId === ticket.id).length;
+  const media = (db.media || []).filter((m) => m.ticketId === ticket.id);
   return (
     <article className="card ticket-card" onClick={() => onOpen(ticket.id)}>
       <div className="ticket-card-top">
         <span className="category-label">{categoryName(ticket.category)}</span>
         <StatusTag status={ticket.status} />
       </div>
+      {media[0] && <img className="ticket-card-media" src={media[0].url} alt={media[0].caption} loading="lazy" />}
       <h3>{ticket.name}</h3>
       <p className="muted clamp">{ticket.brief}</p>
       <div className="ticket-meta">
@@ -125,8 +127,8 @@ function TicketCard({ db, ticket, onOpen }) {
         <span>Deadline {ticket.deadline}</span>
       </div>
       <div className="ticket-card-foot">
-        <span className="person"><Avatar user={creator} size={28} /> {creator?.name} · <Icon name="star" size={13} /> {creator?.rating}</span>
-        <span className="interest-count">{interest} interested</span>
+        <span className="person"><Avatar user={creator} size={28} /> {creator?.name} · <Icon name="star" size={13} /> {creator?.rating} · Tier {creator?.tier}{isNewAccount(creator) ? ' · New account, take care' : ''}</span>
+        <span className="interest-count">{interest} interested{media.length ? ` · ${media.length} photos` : ''}</span>
         <strong className="offer">{naira(ticket.agreedPrice || ticket.offerAmount)}</strong>
       </div>
     </article>
@@ -234,6 +236,7 @@ export default function App() {
 
       <main>
         {view.name === 'home' && <Home db={db} go={go} />}
+        {view.name === 'safety' && <SafetyPage go={go} />}
         {view.name === 'feed' && <Feed key={view.category || 'all'} db={db} go={go} me={me} initialCategory={view.category || 'all'} />}
         {view.name === 'create' && (
           <CreateTicket key={view.templateId || 'blank'} db={db} me={me} update={update} go={go} say={say} initialTemplateId={view.templateId || ''} />
@@ -291,7 +294,8 @@ export default function App() {
           <p>The middleman between the person who needs it done and the person who is there.</p>
         </div>
         <div>
-          <p>Escrow through a licensed payment partner at launch. Demo build, no real payments. {DEMO_VERSION}, responsive on every screen, 15 sample tickets.</p>
+          <p>Escrow through a licensed payment partner at launch. Demo build, no real payments. {DEMO_VERSION}, 7.5 percent from each side, ticket media evidence and anti-scam safety.</p>
+          <button className="link-button" onClick={() => go('safety')}>Safety centre</button>
           <button className="link-button" onClick={() => { resetDemo(); go('home'); say('Demo data reset.'); }}>
             Reset demo data
           </button>
@@ -302,20 +306,330 @@ export default function App() {
   );
 }
 
+
+export const TIER_LIMITS = [50000, 250000, 1000000];
+const tierLimit = (user) => TIER_LIMITS[Math.min(2, Math.max(0, user?.tier || 0))];
+const MEDIA_STAGES = [
+  ['brief', 'Creator brief'],
+  ['before', 'Before'],
+  ['during', 'During'],
+  ['delivery', 'Delivery proof'],
+  ['dispute', 'Dispute evidence'],
+];
+const stageLabel = (stage) => MEDIA_STAGES.find(([id]) => id === stage)?.[1] || stage;
+const CATEGORY_TYPICAL_MIN = {
+  'travel-carry': 10000, errands: 10000, inspection: 20000, sourcing: 20000,
+  supervision: 20000, documents: 8000, 'property-inspection': 50000,
+  'construction-supervision': 40000, 'materials-verification': 30000,
+};
+const isNewAccount = (user) => Boolean(user && (user.completed < 3));
+const accountAgeLabel = (user) => (user ? `Joined ${user.joined}` : '');
+function trustBreakdown(db, user) {
+  if (!user) return { score: 0, parts: [] };
+  const disputes = (db.disputes || []).filter((d) => {
+    const t = db.tickets.find((x) => x.id === d.ticketId);
+    return t && (t.creatorId === user.id || t.acceptedExecutorId === user.id);
+  }).length;
+  const parts = [
+    ['Verification tier', user.tier * 25],
+    ['Completed tickets', Math.min(30, user.completed)],
+    ['Rating', Math.round(Math.max(0, (user.rating - 4) * 20))],
+    ['Verified payout bank', user.bank?.verified ? 10 : 0],
+    ['Dispute history', disputes ? -Math.min(15, disputes * 5) : 0],
+  ];
+  return { score: Math.max(0, Math.min(100, parts.reduce((a, [, v]) => a + v, 0))), parts, disputes };
+}
+function scanMessage(text) {
+  const t = String(text || '');
+  const flags = [];
+  if (/(?:\+?234|0)[789][01]\d[\s-]?\d{3}[\s-]?\d{4}/.test(t)) flags.push('phone number');
+  if (/\b\d{10}\b/.test(t)) flags.push('possible bank account number');
+  if (/whats\s?app|telegram|wa\.me|t\.me/i.test(t)) flags.push('off-platform chat app');
+  if (/@[a-z0-9_.]{3,}/i.test(t)) flags.push('social handle');
+  if (/pay\s*(me\s*)?direct|transfer\s+to\s+(my|this)|send\s+to\s+my\s+account|outside\s+miduman|avoid\s+the\s+fee|bank\s+transfer\s+to/i.test(t)) flags.push('off-platform payment request');
+  return flags;
+}
+const isBlocked = (db, blockerId, blockedId) =>
+  (db.blocks || []).some((b) => b.blockerId === blockerId && b.blockedId === blockedId);
+
+async function processImageFile(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Only image files can be added.');
+  if (file.size > 10 * 1024 * 1024) throw new Error('Image is over 10MB. Choose a smaller photo.');
+  const bitmapUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = bitmapUrl;
+    });
+    const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL('image/jpeg', 0.82);
+    if (url.length > 950000) throw new Error('Photo is still too large after compression for demo storage.');
+    return url;
+  } finally {
+    URL.revokeObjectURL(bitmapUrl);
+  }
+}
+
+function MediaPicker({ items, onChange, stages, defaultStage, say, label = 'Add photos' }) {
+  const [stage, setStage] = useState(defaultStage || stages[0][0]);
+  const [busy, setBusy] = useState(false);
+  const addFiles = async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, Math.max(0, 6 - items.length));
+    e.target.value = '';
+    if (!files.length) return say('Maximum 6 photos at a time in the demo.');
+    setBusy(true);
+    try {
+      const added = [];
+      for (const file of files) {
+        added.push({ id: uid('tmp'), url: await processImageFile(file), caption: '', stage });
+      }
+      onChange([...items, ...added]);
+    } catch (err) {
+      say(err.message || 'That image could not be added.');
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="media-picker">
+      <div className="media-picker-controls">
+        {stages.length > 1 && (
+          <label>Media stage
+            <select value={stage} onChange={(e) => setStage(e.target.value)}>
+              {stages.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+        )}
+        <label className="btn btn-ghost file-btn">
+          {busy ? 'Compressing photos' : label}
+          <input type="file" accept="image/*" multiple hidden onChange={addFiles} />
+        </label>
+      </div>
+      <p className="small muted">Photos are resized and compressed. Demo media is stored only in this browser, production uses secure cloud storage. Maximum 6 at a time.</p>
+      {items.length > 0 && (
+        <div className="media-preview-grid">
+          {items.map((item) => (
+            <figure key={item.id} className="media-preview">
+              <img src={item.url} alt={item.caption || 'Ticket media preview'} />
+              <figcaption>
+                <span className="status">{stageLabel(item.stage)}</span>
+                <input
+                  value={item.caption}
+                  onChange={(e) => onChange(items.map((x) => (x.id === item.id ? { ...x, caption: e.target.value } : x)))}
+                  placeholder="Caption, what does this show?"
+                  aria-label="Photo caption"
+                />
+                <button type="button" className="link-button" onClick={() => onChange(items.filter((x) => x.id !== item.id))}>Remove photo</button>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MediaGallery({ db, ticket, me, update, say }) {
+  const [filter, setFilter] = useState('all');
+  const [lightbox, setLightbox] = useState(null);
+  const [pending, setPending] = useState([]);
+  const media = (db.media || []).filter((m) => m.ticketId === ticket.id)
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  const shown = filter === 'all' ? media : media.filter((m) => m.stage === filter);
+  const isCreator = me?.id === ticket.creatorId;
+  const isExecutor = me?.id === ticket.acceptedExecutorId;
+  const canAdd = isCreator || isExecutor;
+  const stages = isCreator
+    ? MEDIA_STAGES.filter(([id]) => ['brief', 'during', 'dispute'].includes(id))
+    : MEDIA_STAGES.filter(([id]) => ['before', 'during', 'delivery', 'dispute'].includes(id));
+  const publish = () => {
+    if (!pending.length) return say('Add at least one photo first.');
+    update((next) => {
+      next.media = next.media || [];
+      pending.forEach((item) => next.media.push({
+        id: uid('md'), ticketId: ticket.id, uploaderId: me.id, stage: item.stage,
+        caption: item.caption.trim() || `${stageLabel(item.stage)} photo`,
+        url: item.url, locationStamp: ticket.executionLocation, createdAt: new Date().toISOString(),
+      }));
+      notify(next, isCreator ? ticket.acceptedExecutorId : ticket.creatorId,
+        `${me.name} added ${pending.length} media photo${pending.length > 1 ? 's' : ''} to, ${ticket.name}.`, ticket.id);
+    });
+    setPending([]);
+    say('Media added to the ticket evidence record.');
+  };
+  return (
+    <article className="card media-card">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">Evidence record</p>
+          <h2>Ticket media, {media.length}</h2>
+        </div>
+        <span className="status">Correlated in disputes</span>
+      </div>
+      <p className="muted small">Creator and performer photos sit on one timestamped record. If there is a clash, MIDUMAN compares brief, before, during and delivery media side by side to settle it.</p>
+      <div className="chip-row" aria-label="Filter media by stage">
+        <button className={filter === 'all' ? 'chip active' : 'chip'} onClick={() => setFilter('all')}>All stages</button>
+        {MEDIA_STAGES.map(([id, name]) => (
+          <button key={id} className={filter === id ? 'chip active' : 'chip'} onClick={() => setFilter(id)}>
+            {name}, {media.filter((m) => m.stage === id).length}
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 ? (
+        <div className="empty compact"><strong>No media in this stage yet.</strong><p>Photos added here become part of the dispute evidence pack.</p></div>
+      ) : (
+        <div className="media-grid">
+          {shown.map((m) => (
+            <button key={m.id} type="button" className="media-thumb" onClick={() => setLightbox(m)}>
+              <img src={m.url} alt={m.caption} loading="lazy" />
+              <span className="media-thumb-meta">
+                <strong>{stageLabel(m.stage)}</strong>
+                <small>{m.caption}</small>
+                <small>{userById(db, m.uploaderId)?.name} · {new Date(m.createdAt).toLocaleString('en-NG')}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {canAdd && (
+        <div className="media-add">
+          <h3>{isCreator ? 'Add brief or clarification media' : 'Add progress or proof media'}</h3>
+          <MediaPicker items={pending} onChange={setPending} stages={stages} say={say} />
+          <button className="btn btn-primary" onClick={publish}>Publish media to ticket</button>
+        </div>
+      )}
+      {lightbox && (
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label="Ticket media viewer" onClick={() => setLightbox(null)}>
+          <figure onClick={(e) => e.stopPropagation()}>
+            <img src={lightbox.url} alt={lightbox.caption} />
+            <figcaption>
+              <strong>{stageLabel(lightbox.stage)}. {lightbox.caption}</strong>
+              <span>{userById(db, lightbox.uploaderId)?.name} · {new Date(lightbox.createdAt).toLocaleString('en-NG')} · Location stamp, {lightbox.locationStamp || ticket.executionLocation} (demo)</span>
+              <button className="btn btn-primary" onClick={() => setLightbox(null)}>Close</button>
+            </figcaption>
+          </figure>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function EvidencePack({ db, ticket }) {
+  const media = (db.media || []).filter((m) => m.ticketId === ticket.id)
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  const creatorMedia = media.filter((m) => m.uploaderId === ticket.creatorId);
+  const performerMedia = media.filter((m) => m.uploaderId !== ticket.creatorId);
+  const column = (title, list) => (
+    <div className="evidence-column">
+      <h3>{title}, {list.length}</h3>
+      {list.length === 0 && <p className="muted small">No media from this side yet.</p>}
+      {list.map((m) => (
+        <figure key={m.id} className="evidence-item">
+          <img src={m.url} alt={m.caption} loading="lazy" />
+          <figcaption>
+            <strong>{stageLabel(m.stage)}</strong>
+            <span>{m.caption}</span>
+            <small>{userById(db, m.uploaderId)?.name} · {new Date(m.createdAt).toLocaleString('en-NG')} · {m.locationStamp || ticket.executionLocation}</small>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+  return (
+    <div className="evidence-pack">
+      <h3>Media evidence pack, creator versus performer</h3>
+      <p className="muted small">Compare what was briefed against what was shown before, during and at delivery. Timestamps and location stamps are demo records, production uses verified upload metadata.</p>
+      <div className="evidence-grid">
+        {column('Creator media', creatorMedia)}
+        {column('Performer media', performerMedia)}
+      </div>
+    </div>
+  );
+}
+
+function SafetyBand({ go }) {
+  const items = [
+    ['Escrow first, always', 'Never pay outside MIDUMAN and never start work before escrow shows funded. Off-platform payment loses all protection.'],
+    ['Media evidence', 'Creator and performer photos are timestamped on the ticket, so disputes are settled by comparing evidence, not stories.'],
+    ['Delivery code plus proof', 'Completion needs the receiver code and proof media for item and inspection tickets.'],
+    ['Verified tiers and limits', 'Bank verified and ID verified tiers unlock higher ticket values. New accounts are labelled clearly.'],
+    ['Chat safety scanner', 'Phone numbers, account numbers and pay-direct requests in chat are flagged before money moves off platform.'],
+    ['Report and block', 'Report a ticket or user, block bad actors, and MIDUMAN admin reviews reports and dispute evidence packs.'],
+  ];
+  return (
+    <section className="section band safety-band">
+      <p className="eyebrow">Safety centre</p>
+      <h2>How MIDUMAN protects you</h2>
+      <p className="muted section-intro">{FEE_TAGLINE} {FEE_COVERS}</p>
+      <Carousel label="Safety features, swipe" className="trust-carousel">
+        {items.map(([title, text]) => (
+          <article className="card trust-card" key={title}>
+            <span className="category-icon amber"><Icon name="shield" size={22} /></span>
+            <h3>{title}</h3>
+            <p className="muted">{text}</p>
+          </article>
+        ))}
+      </Carousel>
+      {go && <button className="btn btn-primary" onClick={() => go('safety')}>Open the safety centre</button>}
+    </section>
+  );
+}
+
+
+function SafetyPage({ go }) {
+  return (
+    <>
+      <section className="section narrow">
+        <PageHead eyebrow="Safety centre" title="Stay protected on MIDUMAN"
+          sub="Escrow, media evidence, verified tiers and reporting work together. The golden rule, keep agreement, chat and payment inside MIDUMAN." />
+        <div className="stack">
+          <article className="card">
+            <h2>The fee, plainly</h2>
+            <p>{FEE_TAGLINE}</p>
+            <p className="muted">{FEE_COVERS} On {naira(100000)} agreed, the creator pays {naira(107500)}, the executor receives {naira(92500)}, and MIDUMAN keeps {naira(15000)}.</p>
+            <FeeTable price={100000} />
+          </article>
+          <article className="card">
+            <h2>Never do these</h2>
+            <ul className="check-list">
+              <li>Never transfer to a personal account for a MIDUMAN ticket.</li>
+              <li>Never start work before escrow shows funded on the ticket.</li>
+              <li>Never carry an unknown sealed package or undeclared item.</li>
+              <li>Never share your delivery code before true delivery.</li>
+              <li>Never move chat to WhatsApp or Telegram to avoid the fee, protection ends there.</li>
+            </ul>
+          </article>
+          <article className="card">
+            <h2>If there is a clash</h2>
+            <p className="muted">Open a dispute on the funded ticket. Release freezes. MIDUMAN compares creator brief media against performer before, during and delivery media, chat records, contents declaration and the delivery code record, then releases, refunds or splits.</p>
+            <button className="btn btn-primary" onClick={() => go('feed')}>Browse tickets safely</button>
+          </article>
+        </div>
+      </section>
+      <SafetyBand />
+    </>
+  );
+}
+
 function Home({ db, go }) {
   const live = db.tickets.filter((t) => ['live', 'in-discussion'].includes(t.status));
   const steps = [
     ['Post a ticket', 'Name the need, write the brief, set the execution location and the amount you are willing to pay.'],
     ['People there respond', 'Users in that location are notified. Interested executors show as a count on your ticket. They cannot message you first.'],
     ['You open the chats', 'Only you, the creator, can open a private chat with each interested person, inside the ticket. Agree the price there.'],
-    ['Pay into escrow', 'You pay the agreed price plus 10 percent. The executor sees proof the money is held before starting work.'],
-    ['Confirm and release', 'The executor delivers with proof and your delivery code. You confirm, MIDUMAN releases payment minus the executor 10 percent.'],
+    ['Pay into escrow', 'You pay the agreed price plus just 7 and a half percent. The executor sees proof the money is held before starting work.'],
+    ['Confirm and release', 'The executor delivers with proof photos and your delivery code. You confirm, MIDUMAN releases payment minus the executor 7.5 percent.'],
   ];
   const trust = [
     ['No work before escrow', 'The executor sees proof the money is held before starting, so nobody works on a promise.'],
-    ['Delivery code and proof', 'Item tickets close with a code only the receiver holds, plus a proof note on record.'],
+    ['Delivery code plus proof photo', 'Item and inspection tickets close with a code only the receiver holds, correlated with timestamped proof media.'],
     ['Declared contents only', 'Unknown sealed packages are banned. The executor may inspect before accepting custody.'],
-    ['Disputes freeze release', 'Either side can open a dispute. The money stays held until MIDUMAN decides from the evidence.'],
+    ['Disputes freeze release', 'Either side can open a dispute. Money stays held while MIDUMAN compares creator and performer media side by side.'],
     ['Verified payouts', 'Payment goes only to a bank account whose name matches the verified executor.'],
   ];
   return (
@@ -335,7 +649,7 @@ function Home({ db, go }) {
           </div>
           <div className="hero-trust">
             <span><Icon name="shield" size={17} /> Escrow held in the middle</span>
-            <span><Icon name="check" size={17} /> 10 percent from each side, shown upfront</span>
+            <span><Icon name="check" size={17} /> Just 7 and a half percent from each side</span>
             <span><Icon name="pin" size={17} /> People in the exact location</span>
           </div>
           <p className="hero-note">Example: you are in Victoria Island and need a bag brought from FUTA, Akure to Lagos. Someone already travelling that route can carry it, with the money held safely in the middle.</p>
@@ -343,9 +657,9 @@ function Home({ db, go }) {
         <div className="hero-panel card">
           <p className="eyebrow">Transparent fees</p>
           <h2>How the fee works</h2>
-          <p className="muted">MIDUMAN takes 10 percent from each side, 20 percent in total. Shown clearly before anyone pays.</p>
+          <p className="muted">{FEE_TAGLINE} {FEE_COVERS}</p>
           <FeeTable price={100000} />
-          <p className="small muted">On an agreed price of {naira(100000)}, the creator pays {naira(110000)}, the executor receives {naira(90000)}, MIDUMAN keeps {naira(20000)}.</p>
+          <p className="small muted">On an agreed price of {naira(100000)}, the creator pays {naira(107500)}, the executor receives {naira(92500)}, MIDUMAN keeps {naira(15000)}.</p>
         </div>
       </section>
 
@@ -429,6 +743,7 @@ function Home({ db, go }) {
         )}
       </section>
 
+      <SafetyBand go={go} />
       <section className="section band">
         <p className="eyebrow">Trust</p>
         <h2>Why escrow matters</h2>
@@ -462,10 +777,11 @@ function Feed({ db, go, me, initialCategory = 'all' }) {
         if (location !== 'all' && t.executionLocation !== location) return false;
         if (category !== 'all' && t.category !== category) return false;
         if (onlyMine && me && t.creatorId !== me.id) return false;
+        if (me && isBlocked(db, me.id, t.creatorId)) return false;
         if (query && !`${t.name} ${t.brief} ${t.executionLocation}`.toLowerCase().includes(query.toLowerCase())) return false;
         return true;
       }),
-    [db.tickets, location, category, query, onlyMine, me],
+    [db, location, category, query, onlyMine, me],
   );
   return (
     <section className="section">
@@ -541,7 +857,7 @@ function Auth({ db, update, setCurrentUserId, go, say }) {
         tier: 0,
         rating: 5.0,
         completed: 0,
-        joined: '2026',
+        joined: String(new Date().getFullYear()),
         bank: null,
         role: 'member',
       });
@@ -603,6 +919,7 @@ function CreateTicket({ db, me, update, go, say, initialTemplateId = '' }) {
     deadline: '',
     contentsDeclaration: '',
   });
+  const [media, setMedia] = useState([]);
   const activeTemplate = templateById(templateId);
   const applyTemplate = (id) => {
     setTemplateId(id);
@@ -620,9 +937,18 @@ function CreateTicket({ db, me, update, go, say, initialTemplateId = '' }) {
   if (!me) return null;
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const needsContents = categoryIsItem(form.category);
+  const offer = Number(form.offerAmount) || 0;
+  const overTierLimit = offer > tierLimit(me);
+  const lowPrice = offer > 0 && offer < (CATEGORY_TYPICAL_MIN[form.category] || 10000) * 0.4;
+  const duplicate = db.tickets.find((t) => t.creatorId === me.id && ['live', 'in-discussion'].includes(t.status)
+    && t.executionLocation === form.executionLocation
+    && form.name.trim().length > 8
+    && t.name.toLowerCase().includes(form.name.trim().toLowerCase().slice(0, 18)));
 
   const submit = (e) => {
     e.preventDefault();
+    if (overTierLimit) return say(`That amount is above your Tier ${me.tier} limit of ${naira(tierLimit(me))}. Verify more on your account page or lower the amount.`);
+    if (needsContents && media.length === 0) return say('Item and dispatch tickets need at least one photo of the item with the contents declaration. Add a brief photo below.');
     const id = uid('t');
     update((next) => {
       next.tickets.unshift({
@@ -644,6 +970,12 @@ function CreateTicket({ db, me, update, go, say, initialTemplateId = '' }) {
         deliveryCode: String(Math.floor(1000 + Math.random() * 9000)),
         createdAt: new Date().toISOString(),
       });
+      next.media = next.media || [];
+      media.forEach((item) => next.media.push({
+        id: uid('md'), ticketId: id, uploaderId: me.id, stage: 'brief',
+        caption: item.caption.trim() || 'Creator brief photo', url: item.url,
+        locationStamp: form.executionLocation, createdAt: new Date().toISOString(),
+      }));
       next.users
         .filter((u) => u.id !== me.id && u.locationsServed.includes(form.executionLocation))
         .forEach((u) => notify(next, u.id, `New ${categoryName(form.category)} ticket near ${form.executionLocation}. ${form.name}`, id));
@@ -683,6 +1015,9 @@ function CreateTicket({ db, me, update, go, say, initialTemplateId = '' }) {
         <label>Brief
           <textarea required rows="5" value={form.brief} onChange={set('brief')} placeholder="What exactly is needed, where pickup and delivery happen, and what success looks like." />
         </label>
+        <h3>Ticket photos, creator brief media</h3>
+        <p className="muted small">Show the item, site, property or document clearly. Performer media will be compared against these photos if there is a dispute. Item and dispatch tickets must include at least one photo.</p>
+        <MediaPicker items={media} onChange={setMedia} stages={[['brief', 'Creator brief']]} say={say} label="Add ticket photos" />
         <h2 className="form-step"><span>3</span> Where and when?</h2>
         <div className="form-grid">
           <label>Category
@@ -716,10 +1051,20 @@ function CreateTicket({ db, me, update, go, say, initialTemplateId = '' }) {
               rows="3"
               value={form.contentsDeclaration}
               onChange={set('contentsDeclaration')}
-              placeholder="Exactly what is inside. The executor may inspect before accepting custody."
+              placeholder="Exactly what is inside. The executor may inspect before accepting custody. Unknown sealed packages, cash, cards and illegal items are banned."
             />
           </label>
         )}
+        {overTierLimit && (
+          <div className="notice danger"><strong>Above your verification limit.</strong> Tier {me.tier} tickets are capped at {naira(tierLimit(me))} in the demo. Verify your bank or ID on the account page to unlock higher values.</div>
+        )}
+        {lowPrice && (
+          <div className="notice"><strong>Price looks far below the usual range</strong> for {categoryName(form.category)}. Very low offers attract scams and no-shows. Check the amount is genuine.</div>
+        )}
+        {duplicate && (
+          <div className="notice"><strong>Possible duplicate.</strong> You already have a similar live ticket in {form.executionLocation}, {duplicate.name}. Duplicate tickets can be reported as spam.</div>
+        )}
+        <div className="notice strong"><strong>Escrow first.</strong> {FEE_TAGLINE} Never pay the executor directly, off-platform payment loses escrow protection.</div>
         {isConstructionCategory(form.category) && (
           <div className="notice">
             <strong>Conflict of interest rule.</strong> Inspectors must declare any relationship
@@ -751,6 +1096,8 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
   const [rating, setRating] = useState(5);
   const [review, setReview] = useState('');
   const [conflictDeclared, setConflictDeclared] = useState(false);
+  const [proofMedia, setProofMedia] = useState([]);
+  const [reportReason, setReportReason] = useState('');
 
   if (!ticket) {
     return (
@@ -784,6 +1131,8 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
   const isConstruction = isConstructionCategory(ticket.category);
   const expressInterest = () => {
     if (!me) return go('auth');
+    if (isBlocked(db, me.id, ticket.creatorId) || isBlocked(db, ticket.creatorId, me.id)) return say('You cannot interact with this account. A block is in place.');
+    if ((ticket.agreedPrice || ticket.offerAmount) > tierLimit(me)) return say(`This ticket is above your Tier ${me.tier} limit of ${naira(tierLimit(me))}. Verify bank or ID on your account page first.`);
     if (isConstruction && !conflictDeclared) {
       return say('Declare first that you have no undisclosed relationship with the contractor on this project.');
     }
@@ -811,12 +1160,34 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
   const sendMessage = (e) => {
     e.preventDefault();
     if (!draft.trim() || !activeChat) return;
+    if (isBlocked(db, me.id, isCreator ? activeChat.executorId : ticket.creatorId)) return say('You blocked this user. Unblock from your account page to chat again.');
+    const flags = scanMessage(draft);
     const otherId = isCreator ? activeChat.executorId : ticket.creatorId;
     update((next) => {
-      next.messages.push({ id: uid('m'), chatId: activeChat.id, senderId: me.id, text: draft.trim(), createdAt: new Date().toISOString() });
+      next.messages.push({ id: uid('m'), chatId: activeChat.id, senderId: me.id, text: draft.trim(), safetyFlags: flags, createdAt: new Date().toISOString() });
       notify(next, otherId, `New message on, ${ticket.name}.`, ticket.id);
     });
+    if (flags.length) say('Safety warning. That message was flagged. Keep payment inside MIDUMAN escrow or protection is lost.');
     setDraft('');
+  };
+
+  const attachChatImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !activeChat) return;
+    try {
+      const url = await processImageFile(file);
+      const otherId = isCreator ? activeChat.executorId : ticket.creatorId;
+      update((next) => {
+        next.media = next.media || [];
+        next.media.push({ id: uid('md'), ticketId: ticket.id, uploaderId: me.id, stage: 'during', caption: 'Photo shared in ticket chat', url, locationStamp: ticket.executionLocation, createdAt: new Date().toISOString() });
+        next.messages.push({ id: uid('m'), chatId: activeChat.id, senderId: me.id, text: 'Shared a photo, added to ticket media evidence.', mediaUrl: url, createdAt: new Date().toISOString() });
+        notify(next, otherId, `${me.name} shared a photo on, ${ticket.name}.`, ticket.id);
+      });
+      say('Photo shared and added to the ticket media record.');
+    } catch (err) {
+      say(err.message || 'That image could not be attached.');
+    }
   };
 
   const proposePrice = () => {
@@ -839,6 +1210,10 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
   };
 
   const acceptPrice = (message) => {
+    const executor = userById(db, activeChat.executorId);
+    if (message.proposalAmount > tierLimit(creator) || message.proposalAmount > tierLimit(executor)) {
+      return say(`That price is above a verification tier limit. Creator limit ${naira(tierLimit(creator))}, executor limit ${naira(tierLimit(executor))}. Verify more before agreeing.`);
+    }
     update((next) => {
       const t = next.tickets.find((x) => x.id === ticket.id);
       t.agreedPrice = message.proposalAmount;
@@ -889,11 +1264,22 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
     if (codeInput.trim() !== ticket.deliveryCode) {
       return say('Delivery code does not match. Ask the receiver for the code shown to the creator.');
     }
+    const needsProofPhoto = categoryIsItem(ticket.category) || ['inspection', 'property-inspection', 'construction-supervision', 'materials-verification'].includes(ticket.category);
+    const existingProof = (db.media || []).some((m) => m.ticketId === ticket.id && m.uploaderId === me.id && m.stage === 'delivery');
+    if (needsProofPhoto && !existingProof && proofMedia.length === 0) {
+      return say('Add a delivery proof photo first. Item and inspection tickets need proof media correlated with the delivery code.');
+    }
     update((next) => {
       const t = next.tickets.find((x) => x.id === ticket.id);
       t.status = 'delivered';
       t.proofNote = proofNote.trim();
       t.deliveredAt = new Date().toISOString();
+      next.media = next.media || [];
+      proofMedia.forEach((item) => next.media.push({
+        id: uid('md'), ticketId: ticket.id, uploaderId: me.id, stage: 'delivery',
+        caption: item.caption.trim() || 'Delivery proof photo', url: item.url,
+        locationStamp: ticket.destination || ticket.executionLocation, createdAt: new Date().toISOString(),
+      }));
       const chat = next.chats.find((c) => c.ticketId === ticket.id && c.executorId === t.acceptedExecutorId);
       if (chat) systemMessage(next, chat.id, `Marked delivered with the correct delivery code. Proof note, ${proofNote.trim() || 'none given'}. Creator, confirm or dispute.`);
       notify(next, ticket.creatorId, `Delivered, ${ticket.name}. Confirm success to release payment, or open a dispute.`, ticket.id);
@@ -964,6 +1350,37 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
     say('Rating submitted.');
   };
 
+  const reportTicket = () => {
+    if (!me) return go('auth');
+    update((next) => {
+      next.reports = next.reports || [];
+      next.reports.unshift({ id: uid('rep'), kind: 'ticket', ticketId: ticket.id, reportedUserId: ticket.creatorId, reporterId: me.id, reason: reportReason.trim() || 'Reported from ticket page for MIDUMAN review.', status: 'open', createdAt: new Date().toISOString() });
+      notify(next, 'u-admin', `Report filed on ticket, ${ticket.name}.`, ticket.id);
+    });
+    setReportReason('');
+    say('Report sent to MIDUMAN admin. Escrow rules still protect funded tickets.');
+  };
+  const reportUser = (userId) => {
+    if (!me || !userId) return;
+    update((next) => {
+      next.reports = next.reports || [];
+      next.reports.unshift({ id: uid('rep'), kind: 'user', ticketId: ticket.id, reportedUserId: userId, reporterId: me.id, reason: reportReason.trim() || 'Reported from ticket page for MIDUMAN review.', status: 'open', createdAt: new Date().toISOString() });
+      notify(next, 'u-admin', `User report filed on, ${ticket.name}.`, ticket.id);
+    });
+    setReportReason('');
+    say('User report sent to MIDUMAN admin.');
+  };
+  const blockUser = (userId) => {
+    if (!me || !userId) return;
+    update((next) => {
+      next.blocks = next.blocks || [];
+      if (!next.blocks.some((b) => b.blockerId === me.id && b.blockedId === userId)) {
+        next.blocks.push({ id: uid('blk'), blockerId: me.id, blockedId: userId, createdAt: new Date().toISOString() });
+      }
+    });
+    say('User blocked. Their tickets are hidden from your feed and they cannot start new work with you in the demo.');
+  };
+
   const cancelTicket = () => {
     update((next) => {
       next.tickets.find((x) => x.id === ticket.id).status = 'cancelled';
@@ -1025,14 +1442,14 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
               <div><dt>Interested</dt><dd>{interests.length} {interests.length === 1 ? 'person' : 'people'}</dd></div>
               <div>
                 <dt>Creator</dt>
-                <dd className="person"><Avatar user={creator} size={28} /> {creator?.name} · <Icon name="star" size={13} /> {creator?.rating} · {tierLabel(creator?.tier)}</dd>
+                <dd className="person"><Avatar user={creator} size={28} /> {creator?.name} · <Icon name="star" size={13} /> {creator?.rating} · {tierLabel(creator?.tier)} · {accountAgeLabel(creator)}{isNewAccount(creator) ? ' · New account, take care' : ''} · Trust {trustBreakdown(db, creator).score}/100</dd>
               </div>
               {ticket.acceptedExecutorId && (
                 <div>
                   <dt>Accepted executor</dt>
                   <dd className="person">
                     <Avatar user={userById(db, ticket.acceptedExecutorId)} size={28} />
-                    {userById(db, ticket.acceptedExecutorId)?.name} · ★ {userById(db, ticket.acceptedExecutorId)?.rating}
+                    {userById(db, ticket.acceptedExecutorId)?.name} · ★ {userById(db, ticket.acceptedExecutorId)?.rating} · Tier {userById(db, ticket.acceptedExecutorId)?.tier} · Trust {trustBreakdown(db, userById(db, ticket.acceptedExecutorId)).score}/100
                   </dd>
                 </div>
               )}
@@ -1049,6 +1466,15 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
               <div className="notice danger">
                 <strong>Dispute open.</strong> {dispute.reason} Escrow release is frozen. Switch to MIDUMAN Admin in the header to resolve it in the demo.
               </div>
+            )}
+            <div className="notice strong">
+              <strong>Escrow first.</strong> {funded
+                ? 'Escrow is funded and held in the middle. Keep all payment inside MIDUMAN.'
+                : 'Do not start work and do not pay anyone directly before escrow shows funded on this ticket. Off-platform payment loses all protection.'}
+              {' '}{FEE_TAGLINE}
+            </div>
+            {(ticket.agreedPrice || ticket.offerAmount) > tierLimit(creator) && (
+              <div className="notice danger"><strong>Above creator tier limit.</strong> This amount exceeds the creator Tier {creator?.tier} limit of {naira(tierLimit(creator))}. Extra verification is required before escrow.</div>
             )}
             <div className="action-row">
               {!isCreator && ticket.status === 'live' && !myInterest && (
@@ -1071,6 +1497,8 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
             </div>
           </article>
 
+          <MediaGallery db={db} ticket={ticket} me={me} update={update} say={say} />
+
           {isCreator && (
             <article className="card">
               <h2>Interested executors, {interests.length}</h2>
@@ -1085,7 +1513,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                       <Avatar user={executor} />
                       <span>
                         <strong>{executor?.name}</strong>
-                        <small>{executor?.homeLocation} · ★ {executor?.rating} · {executor?.completed} completed · {tierLabel(executor?.tier)}</small>
+                        <small>{executor?.homeLocation} · ★ {executor?.rating} · {executor?.completed} completed · {tierLabel(executor?.tier)} · {accountAgeLabel(executor)}{isNewAccount(executor) ? ' · New account, take care' : ''} · Trust {trustBreakdown(db, executor).score}/100 · Limit {naira(tierLimit(executor))}</small>
                         {executor?.profession && <small>{executor.profession}</small>}
                         {isConstruction && (
                           <small>{interest.conflictDeclaration ? 'Conflict declaration made, no undisclosed contractor relationship.' : 'No conflict declaration on record, ask in chat before agreeing.'}</small>
@@ -1124,6 +1552,10 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                       <div key={m.id} className={`message ${m.senderId === 'system' ? 'system' : m.senderId === me?.id ? 'mine' : 'theirs'}`}>
                         {m.senderId !== 'system' && <small>{userById(db, m.senderId)?.name}</small>}
                         <p>{m.text}</p>
+                        {m.mediaUrl && <img className="chat-media" src={m.mediaUrl} alt="Photo shared in ticket chat" loading="lazy" />}
+                        {m.safetyFlags?.length > 0 && (
+                          <div className="safety-flag"><strong>Safety flag, {m.safetyFlags.join(', ')}.</strong> Keep chat and payment inside MIDUMAN. Paying outside escrow loses protection.</div>
+                        )}
                         {m.proposalAmount && m.proposalStatus === 'pending' && m.senderId !== me?.id && activeChat.status === 'open' && !ticket.agreedPrice && (
                           <button className="btn btn-primary" onClick={() => acceptPrice(m)}>
                             Accept {naira(m.proposalAmount)}
@@ -1136,8 +1568,12 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                   </div>
                   {activeChat.status === 'open' && (
                     <>
+                      {scanMessage(draft).length > 0 && (
+                        <div className="notice danger"><strong>Safety warning.</strong> This looks like {scanMessage(draft).join(', ')}. Never pay outside MIDUMAN escrow, protection ends off platform. The message will be flagged if sent.</div>
+                      )}
                       <form className="chat-form" onSubmit={sendMessage}>
                         <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message inside this ticket" />
+                        <label className="btn btn-ghost file-btn">Photo<input type="file" accept="image/*" hidden onChange={attachChatImage} /></label>
                         <button className="btn btn-primary">Send</button>
                       </form>
                       {!ticket.agreedPrice && (
@@ -1197,6 +1633,9 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                 <label>Proof note
                   <textarea rows="3" value={proofNote} onChange={(e) => setProofNote(e.target.value)} placeholder="Who received it, where, and any receipt or photo reference." />
                 </label>
+                <h3>Delivery proof photo</h3>
+                <p className="muted small">Required for item and inspection tickets. Proof media is timestamped with a demo location stamp, {ticket.destination || ticket.executionLocation}, and correlated with the delivery code.</p>
+                <MediaPicker items={proofMedia} onChange={setProofMedia} stages={[['delivery', 'Delivery proof']]} say={say} label="Add proof photo" />
                 <label>Delivery code from the receiver
                   <input required value={codeInput} onChange={(e) => setCodeInput(e.target.value)} placeholder="4 digit code" inputMode="numeric" />
                 </label>
@@ -1215,6 +1654,12 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
             </article>
           )}
 
+          {dispute && (
+            <article className="card">
+              <h2>Dispute evidence timeline</h2>
+              <EvidencePack db={db} ticket={ticket} />
+            </article>
+          )}
           {(isCreator || isAcceptedExecutor) && funded && ticket.status !== 'disputed' && (
             <article className="card">
               <h2>Problem?</h2>
@@ -1224,6 +1669,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                 </label>
                 <button className="btn btn-danger">Open dispute and freeze escrow</button>
               </form>
+              <EvidencePack db={db} ticket={ticket} />
             </article>
           )}
 
@@ -1253,6 +1699,22 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
             </article>
           )}
 
+          {me && (
+            <article className="card">
+              <h3>Report or block</h3>
+              <p className="muted small">Report scams, off-platform payment pressure, fake tickets or unsafe behaviour. MIDUMAN admin reviews reports with the media evidence pack.</p>
+              <label>Report reason, optional
+                <textarea rows="2" value={reportReason} onChange={(e) => setReportReason(e.target.value)} placeholder="What happened?" />
+              </label>
+              <div className="action-row">
+                <button className="btn btn-ghost" onClick={reportTicket}>Report ticket</button>
+                {!isCreator && <button className="btn btn-ghost" onClick={() => reportUser(ticket.creatorId)}>Report creator</button>}
+                {ticket.acceptedExecutorId && !isAcceptedExecutor && <button className="btn btn-ghost" onClick={() => reportUser(ticket.acceptedExecutorId)}>Report executor</button>}
+                {!isCreator && <button className="btn btn-danger" onClick={() => blockUser(ticket.creatorId)}>Block creator</button>}
+                {ticket.acceptedExecutorId && !isAcceptedExecutor && <button className="btn btn-danger" onClick={() => blockUser(ticket.acceptedExecutorId)}>Block executor</button>}
+              </div>
+            </article>
+          )}
           <article className="card">
             <h3>Test both sides</h3>
             <p className="muted small">
@@ -1317,9 +1779,8 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
     ...myWork.map((t) => ({ id: `w-${t.id}`, ticket: t, label: 'You are the accepted executor' })),
   ].filter((a, i, arr) => arr.findIndex((x) => x.ticket.id === a.ticket.id) === i).slice(0, 6);
 
-  const trustScore = Math.min(100, Math.round(
-    me.tier * 25 + Math.min(30, me.completed) + Math.max(0, (me.rating - 4) * 20) + (me.bank?.verified ? 10 : 0),
-  ));
+  const trust = trustBreakdown(db, me);
+  const trustScore = trust.score;
   const nextTier = me.tier >= 2
     ? 'Highest tier reached. Higher value tickets unlocked in production.'
     : me.tier === 1
@@ -1373,6 +1834,18 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
             </ol>
             <div className="progress-track slim"><span style={{ width: `${tierProgress}%` }} /></div>
             <p className="muted small">{nextTier}</p>
+            <p className="small"><strong>Your ticket value limit, {naira(tierLimit(me))}.</strong> Tier 0 up to {naira(TIER_LIMITS[0])}, Tier 1 up to {naira(TIER_LIMITS[1])}, Tier 2 up to {naira(TIER_LIMITS[2])} in the demo.</p>
+            <ul className="trust-parts">
+              {trust.parts.map(([label, value]) => <li key={label}><span>{label}</span><strong>{value > 0 ? `+${value}` : value}</strong></li>)}
+            </ul>
+            <p className="muted small">Trust score explained. Verification, completed tickets, rating and verified payout bank raise it. Disputes lower it. You have {trust.disputes} dispute{trust.disputes === 1 ? '' : 's'} on record. {isNewAccount(me) ? 'New account caution applies until you complete 3 tickets.' : 'Established account.'}</p>
+            {me.tier < 2 && (
+              <button className="btn btn-accent" onClick={() => {
+                if (me.tier < 1) return say('Verify your payout bank account first to reach Tier 1.');
+                update((next) => { next.users.find((u) => u.id === me.id).tier = 2; });
+                say('Demo ID verification passed. You are Tier 2. Production uses a licensed ID verification provider.');
+              }}>Verify ID for Tier 2, demo</button>
+            )}
           </article>
 
           <article className="card">
@@ -1524,6 +1997,17 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
             </div>
           </article>
 
+          <article className="card">
+            <h2>Blocked users</h2>
+            {(db.blocks || []).filter((b) => b.blockerId === me.id).length === 0
+              ? <p className="muted small">Nobody blocked. Block from any ticket page if someone pressures you to pay outside escrow.</p>
+              : (db.blocks || []).filter((b) => b.blockerId === me.id).map((b) => (
+                <div className="ledger-row" key={b.id}>
+                  <span><strong>{userById(db, b.blockedId)?.name}</strong><small>Blocked {new Date(b.createdAt).toLocaleDateString('en-NG')}</small></span>
+                  <button className="btn btn-ghost" onClick={() => update((next) => { next.blocks = next.blocks.filter((x) => x.id !== b.id); })}>Unblock</button>
+                </div>
+              ))}
+          </article>
           <article className="card danger-zone">
             <h2>Session</h2>
             <p className="muted small">Sign out of this demo account, or reset all demo data back to the seeded tickets.</p>
@@ -1624,6 +2108,8 @@ function Notifications({ db, me, update, go }) {
 
 function Admin({ db, update, go, say }) {
   const openDisputes = db.disputes.filter((d) => d.status === 'open');
+  const openReports = (db.reports || []).filter((r) => r.status === 'open');
+  const flaggedMessages = db.messages.filter((m) => m.safetyFlags?.length);
   const feesEarned = db.escrows
     .filter((e) => ['released', 'partially-settled'].includes(e.status))
     .reduce((s, e) => s + e.midumanKeeps, 0);
@@ -1675,6 +2161,8 @@ function Admin({ db, update, go, say }) {
         <div className="card stat"><span>Users</span><strong>{db.users.length}</strong></div>
         <div className="card stat"><span>Tickets</span><strong>{db.tickets.length}</strong></div>
         <div className="card stat"><span>Open disputes</span><strong>{openDisputes.length}</strong></div>
+        <div className="card stat"><span>Open reports</span><strong>{openReports.length}</strong></div>
+        <div className="card stat"><span>Flagged chat messages</span><strong>{flaggedMessages.length}</strong></div>
         <div className="card stat"><span>Escrow currently held</span><strong>{naira(held.reduce((s, e) => s + e.creatorPays, 0))}</strong></div>
         <div className="card stat"><span>Fees earned, released tickets</span><strong>{naira(feesEarned)}</strong></div>
         <div className="card stat"><span>Demo payouts and refunds</span><strong>{naira(db.payouts.reduce((s, p) => s + p.amount, 0))}</strong></div>
@@ -1698,11 +2186,12 @@ function Admin({ db, update, go, say }) {
                 <p className="muted">Opened by {userById(db, d.openedBy)?.name}. Reason, {d.reason}</p>
                 {escrow && <FeeTable price={escrow.agreedPrice} />}
                 {ticket?.proofNote && <p className="small muted">Proof note, {ticket.proofNote}</p>}
+                {ticket && <EvidencePack db={db} ticket={ticket} />}
                 <details>
                   <summary>Chat evidence, {evidence.length} messages</summary>
                   <div className="chat-box small">
                     {evidence.map((m) => (
-                      <p key={m.id}><strong>{m.senderId === 'system' ? 'System' : userById(db, m.senderId)?.name}.</strong> {m.text}</p>
+                      <p key={m.id}><strong>{m.senderId === 'system' ? 'System' : userById(db, m.senderId)?.name}.</strong> {m.text}{m.safetyFlags?.length ? ` [Safety flag, ${m.safetyFlags.join(', ')}]` : ''}</p>
                     ))}
                   </div>
                 </details>
@@ -1715,6 +2204,35 @@ function Admin({ db, update, go, say }) {
             );
           })}
         </div>
+      </article>
+
+      <article className="card">
+        <h2>Reports queue</h2>
+        {openReports.length === 0 && <p className="muted">No open reports. Reports from ticket pages land here for review.</p>}
+        <div className="stack">
+          {openReports.map((r) => {
+            const t = db.tickets.find((x) => x.id === r.ticketId);
+            return (
+              <div className="dispute-box" key={r.id}>
+                <strong>{r.kind === 'user' ? 'User report' : 'Ticket report'} · {t?.name || 'Ticket removed'}</strong>
+                <p className="muted">Reported by {userById(db, r.reporterId)?.name} against {userById(db, r.reportedUserId)?.name}. {r.reason}</p>
+                <div className="action-row">
+                  {t && <button className="btn btn-ghost" onClick={() => go('ticket', t.id)}>Open ticket and evidence</button>}
+                  <button className="btn btn-primary" onClick={() => { update((next) => { const x = next.reports.find((y) => y.id === r.id); if (x) x.status = 'actioned'; }); say('Report marked actioned.'); }}>Mark actioned</button>
+                  <button className="btn btn-ghost" onClick={() => { update((next) => { const x = next.reports.find((y) => y.id === r.id); if (x) x.status = 'dismissed'; }); say('Report dismissed.'); }}>Dismiss</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {flaggedMessages.length > 0 && (
+          <details>
+            <summary>Flagged chat messages, {flaggedMessages.length}</summary>
+            <div className="chat-box small">
+              {flaggedMessages.map((m) => <p key={m.id}><strong>{userById(db, m.senderId)?.name}.</strong> {m.text} [Flag, {m.safetyFlags.join(', ')}]</p>)}
+            </div>
+          </details>
+        )}
       </article>
 
       <article className="card">

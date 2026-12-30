@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { REMOVED_SEED_TICKET_IDS, seedDb } from './seed.js';
+import { feeBreakdown } from './payments.js';
 
 const DB_KEY = 'miduman-demo-db-v1';
 const SESSION_KEY = 'miduman-demo-session-v1';
@@ -20,7 +21,7 @@ function loadDb() {
       // gain any newly seeded users, tickets, interests and alerts.
       const fresh = seedDb();
       if ((db.seedVersion || 1) < fresh.seedVersion) {
-        ['users', 'tickets', 'interests', 'notifications', 'chats', 'messages'].forEach((key) => {
+        ['users', 'tickets', 'interests', 'notifications', 'chats', 'messages', 'media', 'reports', 'blocks'].forEach((key) => {
           db[key] = db[key] || [];
           fresh[key].forEach((item) => {
             if (!db[key].some((x) => x.id === item.id)) db[key].push(item);
@@ -56,8 +57,24 @@ function loadDb() {
           db.interests = (db.interests || []).filter((i) => !gone.has(i.ticketId));
           db.notifications = (db.notifications || []).filter((n) => !gone.has(n.ticketId));
         }
+        // Fee change migration, Demo v1.5. Recompute stored escrows at
+        // 7.5 percent each side so old demo ledgers never contradict the
+        // new breakdown. Matching payouts and refunds follow.
+        (db.escrows || []).forEach((escrow) => {
+          const old = { ...escrow };
+          Object.assign(escrow, feeBreakdown(escrow.agreedPrice));
+          (db.payouts || []).filter((pay) => pay.escrowId === escrow.id).forEach((pay) => {
+            if (pay.kind === 'payout' && pay.amount === old.executorReceives) pay.amount = escrow.executorReceives;
+            else if (pay.kind === 'payout' && pay.amount === Math.round(old.executorReceives / 2)) pay.amount = Math.round(escrow.executorReceives / 2);
+            else if (pay.kind === 'refund' && pay.amount === old.creatorPays) pay.amount = escrow.creatorPays;
+            else if (pay.kind === 'refund' && pay.amount === Math.round(old.creatorPays / 2)) pay.amount = Math.round(escrow.creatorPays / 2);
+          });
+        });
         db.seedVersion = fresh.seedVersion;
       }
+      db.media = db.media || [];
+      db.reports = db.reports || [];
+      db.blocks = db.blocks || [];
       return db;
     }
   } catch {

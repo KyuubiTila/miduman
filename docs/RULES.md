@@ -43,8 +43,8 @@ MIDUMAN can add categories to this list at any time and remove tickets without n
 
 ## 5. Payment, release and refund rules
 
-- The creator pays the agreed price plus the 10 percent creator fee into escrow.
-- On confirmed success, the executor receives the agreed price minus the 10 percent executor fee. MIDUMAN keeps 20 percent of the agreed price in total.
+- The creator pays the agreed price plus the 7.5 percent creator fee into escrow.
+- On confirmed success, the executor receives the agreed price minus the 7.5 percent executor fee. MIDUMAN keeps 15 percent of the agreed price in total, just 7 and a half percent from each side, shown before payment with no hidden charges.
 - The creator confirms success, or the confirmation window expires with delivery proof on record, before release.
 - If the executor fails to perform and no valid proof exists, the creator is refunded the escrow amount. MIDUMAN fee is not charged on a full refund for non performance.
 - If the creator cancels after the executor has started work in good faith, MIDUMAN may award part payment for work done, based on evidence.
@@ -95,3 +95,22 @@ MIDUMAN can add categories to this list at any time and remove tickets without n
 - Site safety. Executors on construction sites must wear PPE, helmet and boots where required, follow site safety instructions, and may refuse unsafe access without penalty.
 - Payment protection. Creators are advised to release stage payments only after the inspection report is received inside MIDUMAN. Inspectors must not accept side payments from contractors, sellers or suppliers connected to a ticket.
 - Materials verification confirms count and visible quality against the invoice or waybill. It does not certify hidden quality, such as concrete strength or reinforcement inside cast elements.
+
+## 12. Media evidence rules
+
+- Creators should add clear brief photos when posting. Item and dispatch tickets must include at least one photo of the item with the contents declaration.
+- Performers should add before and during media where the task allows, and delivery proof media before marking delivered. Item and inspection tickets require proof media correlated with the delivery code.
+- Media stages are Creator brief, Before, During, Delivery proof and Dispute evidence. Every item carries caption, uploader, timestamp and location stamp in production.
+- In a dispute, MIDUMAN correlates creator media against performer media, chat records, contents declaration and delivery code records. Edited, recycled or misleading media is grounds for decision against the uploader and account action.
+- Do not upload identity documents, bank details, other people private photos or exact home addresses as ticket media. Remove sensitive details before upload.
+- Demo media is stored only in the user browser. Production media is stored in secure cloud storage with access limited to ticket parties and MIDUMAN dispute staff.
+
+## 13. Anti-scam rules
+
+- Escrow first. No work before escrow is funded, and no payment outside MIDUMAN for a MIDUMAN ticket. Off-platform payment loses escrow protection and can lead to suspension.
+- Chat safety. Sharing phone numbers, bank account numbers, WhatsApp or Telegram contacts or pay-direct requests to move a deal off platform is flagged and may be reviewed. Repeated attempts lead to suspension.
+- Verification tiers and value limits. Tier 0, Tier 1 bank verified and Tier 2 ID verified accounts have rising ticket value limits. Higher value work requires higher verification.
+- New accounts are labelled until they build completed ticket history. Users should take extra care, keep escrow funded, and require proof media.
+- Report and block. Users can report tickets and users and block bad actors. MIDUMAN admin reviews reports, flagged messages and dispute evidence packs, and can pause tickets, freeze escrow, suspend accounts and refund where fraud is suspected.
+- Suspicious pricing. Bait pricing, prices far below category norms to lure chats, duplicate spam tickets and fake completions are prohibited.
+- Delivery confirmation needs the receiver delivery code plus proof where required. Sharing the code early is at the creator risk.

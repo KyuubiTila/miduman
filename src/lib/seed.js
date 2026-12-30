@@ -182,9 +182,18 @@ const daysFromNow = (days) => {
 // Seed tickets retired in v1.4. Migration removes them only when untouched.
 export const REMOVED_SEED_TICKET_IDS = ['t-abuja-documents', 't-ibadan-sourcing', 't-sangotedo-progress'];
 
+
+// Sample media placeholders. Inline SVG data URIs so the gallery and
+// dispute evidence UI are visible in the demo without external images.
+const sampleImage = (title, subtitle, bg, accent) => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560"><rect width="800" height="560" fill="${bg}"/><rect x="56" y="56" width="688" height="448" rx="28" fill="none" stroke="${accent}" stroke-width="6"/><circle cx="650" cy="132" r="42" fill="${accent}"/><path d="M80 440 L300 250 L430 360 L560 230 L720 440 Z" fill="${accent}" opacity="0.55"/><text x="80" y="150" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#07332f">${title}</text><text x="80" y="205" font-family="Arial, sans-serif" font-size="30" fill="#33413e">${subtitle}</text><text x="80" y="492" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#9a5510">MIDUMAN sample media</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
+const hoursAgo = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
+
 export function seedDb() {
   return {
-    seedVersion: 4,
+    seedVersion: 5,
     users: [
       {
         id: 'u-ayotunde',
@@ -654,6 +663,19 @@ export function seedDb() {
       { id: 'm-seed-tr-2', chatId: 'c-seed-transcript', senderId: 'u-funmi', text: 'Price proposal, ₦18,000', proposalAmount: 18000, proposalStatus: 'accepted', createdAt: new Date().toISOString() },
       { id: 'm-seed-tr-3', chatId: 'c-seed-transcript', senderId: 'system', text: 'Price agreed at ₦18,000. Creator, fund escrow next. Executor, do not start work until escrow shows funded.', createdAt: new Date().toISOString() },
     ],
+
+    media: [
+      { id: 'md-ikoyi-creator-1', ticketId: 't-ikoyi-third-party', uploaderId: 'u-adebayo', stage: 'brief', caption: 'Site finishes, Ikoyi (sample). Living room tiling and POP as sent by contractor.', url: sampleImage('Ikoyi finishes', 'Living room, sample photo', '#e2efec', '#14756c'), locationStamp: 'Ikoyi, Lagos', createdAt: hoursAgo(30) },
+      { id: 'md-ikoyi-creator-2', ticketId: 't-ikoyi-third-party', uploaderId: 'u-adebayo', stage: 'brief', caption: 'Kitchen fittings the contractor says are complete (sample). Please verify on site.', url: sampleImage('Kitchen check', 'Fittings to verify, sample', '#fbeedd', '#d97c26'), locationStamp: 'Ikoyi, Lagos', createdAt: hoursAgo(29) },
+      { id: 'md-park-creator-1', ticketId: 't-park-dispatch', uploaderId: 'u-chiamaka', stage: 'brief', caption: 'Parcel at Jibowu park (sample). Carton open for contents inspection at handover.', url: sampleImage('Jibowu parcel', 'Open carton, sample photo', '#e2efec', '#0c4f4a'), locationStamp: 'Jibowu, Lagos', createdAt: hoursAgo(8) },
+      { id: 'md-park-executor-1', ticketId: 't-park-dispatch', uploaderId: 'u-yusuf', stage: 'before', caption: 'Traveller at Jibowu park ready for Lagos to Abuja route (sample).', url: sampleImage('Park handover', 'Traveller ready, sample', '#fbeedd', '#d97c26'), locationStamp: 'Jibowu, Lagos', createdAt: hoursAgo(5) },
+      { id: 'md-materials-creator-1', ticketId: 't-lekki-materials', uploaderId: 'u-ayotunde', stage: 'brief', caption: 'Supplier invoice photo for blocks and cement count (sample).', url: sampleImage('Ajah materials', 'Invoice to match, sample', '#e2efec', '#14756c'), locationStamp: 'Ajah, Lagos', createdAt: hoursAgo(20) },
+      { id: 'md-transcript-executor-1', ticketId: 't-transcript', uploaderId: 'u-funmi', stage: 'before', caption: 'FUTA records office queue point before collection (sample).', url: sampleImage('FUTA records', 'Before collection, sample', '#fbeedd', '#d97c26'), locationStamp: 'FUTA, Akure', createdAt: hoursAgo(3) },
+      { id: 'md-ariaria-executor-1', ticketId: 't-ariaria-sourcing', uploaderId: 'u-ngozi', stage: 'during', caption: 'Ariaria shoe styles photographed before buying (sample). Confirm before purchase.', url: sampleImage('Ariaria market', 'Styles before buying, sample', '#e2efec', '#0c4f4a'), locationStamp: 'Ariaria, Aba', createdAt: hoursAgo(12) },
+      { id: 'md-car-creator-1', ticketId: 't-car-inspection', uploaderId: 'u-ibrahim', stage: 'brief', caption: 'Dealer listing photo of the Corolla to inspect in Ikeja (sample).', url: sampleImage('Car to inspect', 'Dealer listing, sample', '#fbeedd', '#d97c26'), locationStamp: 'Ikeja, Lagos', createdAt: hoursAgo(16) },
+    ],
+    reports: [],
+    blocks: [],
     escrows: [],
     payouts: [],
     disputes: [],

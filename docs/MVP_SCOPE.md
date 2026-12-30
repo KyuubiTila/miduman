@@ -16,7 +16,7 @@ Accounts.
 
 Tickets.
 
-- Create ticket. Name, brief, category, execution location, destination where relevant, amount willing to pay, deadline, photos, contents declaration for item tickets.
+- Create ticket. Name, brief, category, execution location, destination where relevant, amount willing to pay, deadline, creator brief photos, contents declaration and required item photo for item tickets, tier value limit check, low-price and duplicate warnings.
 - Ticket feed filtered by location and category.
 - Ticket page showing brief, locations, offer amount, deadline, creator rating and interest count.
 - Express interest button for executors. One interest per executor per ticket.
@@ -25,7 +25,7 @@ Tickets.
 Chats.
 
 - Only the creator can open a chat, one per interested executor, inside the ticket.
-- Text messages and photo sharing.
+- Text messages and photo sharing into the ticket media record. Chat safety scanner flags phone numbers, account numbers, off-platform apps and pay-direct requests.
 - Price agreement action in chat. Executor proposes or creator offers, other side accepts, agreed price locks onto the ticket.
 - System messages for key events, escrow funded, delivered, completed.
 
@@ -40,10 +40,12 @@ Escrow and payments.
 
 Completion and trust.
 
-- Mark delivered with photo proof and delivery code entry where applicable.
+- Mark delivered with delivery proof media and delivery code entry. Proof photo required for item and inspection tickets, timestamped with location stamp.
 - Creator confirm or dispute.
 - Ratings and reviews both ways.
-- Report user or ticket.
+- Report user or ticket, block user, admin reports queue.
+- Media gallery by stage and creator versus performer dispute evidence pack.
+- Safety centre, escrow-first warnings, trust score explained, new account caution.
 - Notifications, push, email, and SMS for money events.
 
 Admin.
@@ -66,6 +68,8 @@ Admin.
 - price_agreements. Ticket, chat, amount, proposed by, accepted by, status.
 - escrow_payments. Ticket, creator, amount paid, creator fee, executor fee, partner reference, status, funded time, released time, refunded time.
 - payouts. Executor, escrow payment, amount, bank reference, status.
+- ticket_media. Ticket, uploader, stage (brief, before, during, delivery, dispute), caption, storage reference, location stamp, created time.
+- reports and blocks. Reporter, reported user or ticket, reason, status, created time.
 - delivery_proofs. Ticket, type, photo, delivery code record, location stamp, created time.
 - disputes. Ticket, opened by, reason, evidence, decision, decided by, decided time.
 - ratings. Ticket, rater, rated user, score, review.

@@ -691,3 +691,45 @@ details summary { cursor: pointer; font-weight: 700; color: var(--teal-dark); pa
   * { transition: none !important; }
 }
 :focus-visible { outline: 2px solid var(--teal-mid); outline-offset: 2px; }
+
+/* Demo v1.5, media evidence and anti-scam safety */
+.ticket-card-media { width: 100%; height: 150px; object-fit: cover; border-radius: 14px; border: 1px solid var(--border-soft); }
+.file-btn { cursor: pointer; }
+.media-picker { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.media-picker-controls { display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: end; }
+.media-picker-controls label { flex: 1 1 180px; }
+.media-preview-grid, .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 0.9rem; }
+.media-preview { margin: 0; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: #fff; min-width: 0; }
+.media-preview img, .media-thumb img, .evidence-item img { width: 100%; height: 150px; object-fit: cover; display: block; background: var(--teal-tint); }
+.media-preview figcaption { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; align-items: flex-start; }
+.media-preview input { min-height: 44px; }
+.media-card .chip-row { margin-bottom: 0.4rem; }
+.media-thumb { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: #fff; padding: 0; cursor: pointer; text-align: left; min-width: 0; }
+.media-thumb:hover { border-color: var(--teal-mid); box-shadow: var(--shadow); }
+.media-thumb-meta { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; }
+.media-thumb-meta small { color: var(--muted); overflow-wrap: anywhere; }
+.media-add { border-top: 1px solid var(--border-soft); margin-top: 1.1rem; padding-top: 1rem; display: flex; flex-direction: column; gap: 0.7rem; align-items: flex-start; }
+.media-add .media-picker { width: 100%; }
+.lightbox { position: fixed; inset: 0; z-index: 80; background: rgba(7, 51, 47, 0.88); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.lightbox figure { margin: 0; max-width: min(880px, 100%); max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 20px; padding: 0.8rem; }
+.lightbox img { width: 100%; max-height: 68vh; object-fit: contain; border-radius: 14px; background: var(--teal-tint); }
+.lightbox figcaption { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.8rem 0.3rem 0.3rem; align-items: flex-start; }
+.lightbox figcaption span { color: var(--muted); }
+.evidence-pack { border-top: 1px solid var(--border-soft); margin-top: 1rem; padding-top: 1rem; min-width: 0; }
+.evidence-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+.evidence-column { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 16px; padding: 0.9rem; min-width: 0; }
+.evidence-item { margin: 0 0 0.9rem; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #fff; }
+.evidence-item img { height: 130px; }
+.evidence-item figcaption { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.7rem; }
+.evidence-item small { color: var(--muted); overflow-wrap: anywhere; }
+.chat-media { width: min(320px, 100%); border-radius: 12px; margin-top: 0.5rem; display: block; }
+.safety-flag { background: var(--danger-soft); border: 1px solid #efc4bd; color: var(--danger); border-radius: 10px; padding: 0.55rem 0.7rem; margin-top: 0.5rem; font-size: 0.88rem; line-height: 1.45; }
+.trust-parts { list-style: none; padding: 0; margin: 0.8rem 0; display: flex; flex-direction: column; }
+.trust-parts li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border-soft); }
+.safety-band .btn { margin-top: 0.4rem; }
+@media (max-width: 640px) {
+  .evidence-grid { grid-template-columns: 1fr; }
+  .media-preview-grid, .media-grid { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
+  .media-preview img, .media-thumb img { height: 120px; }
+  .chat-form .file-btn { width: 100%; }
+}

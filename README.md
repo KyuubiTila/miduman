@@ -29,7 +29,7 @@ npm run preview
 1. The app opens signed in as Ayotunde, creator of the FUTA, Akure to Lagos bag of clothes ticket. Open that ticket from Live tickets. Two executors are already interested.
 2. As creator, start a chat with Tobi. Send a message, then use the Act as switcher in the header to become Tobi Adeyemi and reply. Note Tobi could not message first, only express interest.
 3. In chat, either side proposes a price, the other side accepts. Other chats close automatically.
-4. Switch back to the creator and pay into demo escrow. The breakdown shows agreed price, creator pays plus 10 percent, executor receives minus 10 percent, MIDUMAN keeps 20 percent.
+4. Switch back to the creator and pay into demo escrow. The breakdown shows agreed price, creator pays plus 7.5 percent, executor receives minus 7.5 percent, MIDUMAN keeps 15 percent in total.
 5. Switch to the executor. Escrow funded proof is visible. Start work, then mark delivered with a proof note and the delivery code. The code is shown only to the creator once escrow is funded, so read it as creator first, or use 4821 for the seeded FUTA ticket.
 6. Switch to the creator and confirm success to release the demo payout, or open a dispute instead and resolve it as MIDUMAN Admin from the header switcher (release, refund, or 50, 50 split).
 7. Rate each other, then check Wallet for payout history, Alerts for notifications, and Admin for ledger totals.
@@ -46,6 +46,14 @@ The layout fits screens from 320px phones to large desktops with no horizontal s
 
 Seeded sample tickets are capped at exactly 15, covering daily MIDUMAN use cases: UK diaspora third-party inspection of Nomik Ltd finishes in Ikoyi, FUTA Akure to Lagos bag carry, interstate dispatch with park handover at Jibowu Lagos to Abuja, Ajah materials verification, Ibeju-Lekki land verification from London, Oniru snagging before handover, BOQ review, Ariaria Aba market sourcing and dispatch, FUTA transcript collection, used car inspection in Ikeja, Enugu wedding venue and caterer verification, elderly parent check-in and groceries in Akure, Alaba supplier verification, relocation apartment viewing in Lekki, and forgotten bag retrieval from an Abuja hotel. Thirteen are live, one is in discussion, one is price agreed, so the lifecycle is visible. Returning demo browsers migrate automatically, retired samples are removed only if untouched, and user-created tickets are never deleted.
 
+### 7.5 percent fee, ticket media and anti-scam safety, Demo v1.5
+
+MIDUMAN now charges just 7 and a half percent from each side, 7.5 percent from the creator and 7.5 percent from the executor, 15 percent in total, shown before you pay with no hidden charges. On an agreed 100,000 naira, the creator pays 107,500, the executor receives 92,500, MIDUMAN keeps 15,000. The fee covers escrow protection, media evidence records, dispute handling and verification checks. Stored demo escrows migrate to the new maths automatically.
+
+Creators add brief photos when posting, performers add before, during and delivery proof media, and chat photos join the same record. Media is grouped by stage, Creator brief, Before, During, Delivery proof and Dispute evidence, with captions, uploader, timestamp and demo location stamp. Disputes and the admin queue show a creator versus performer evidence pack so images can be correlated to settle differences. Demo uploads are compressed in the browser and stored in localStorage only, production uses secure cloud storage.
+
+Anti-scam features in the demo: escrow-first warnings, chat safety scanner flagging phone numbers, account numbers, WhatsApp or Telegram moves and pay-direct requests, verification tier value limits enforced on posting, interest and price agreement, delivery code plus proof photo for item and inspection tickets, contents declaration with required item photo, report ticket or user, block user, admin reports queue and flagged messages, trust score explained, new account caution labels, low-price and duplicate ticket warnings, and a Safety centre page.
+
 ### What is mock, what is real
 
 Mock in this prototype:
@@ -54,14 +62,17 @@ Mock in this prototype:
 - Data. Seeded users and tickets in localStorage, one browser only.
 - Escrow and payouts. `src/lib/payments.js` simulates funding, release, refund and bank verification. No real money moves.
 - Notifications. In app list only, no push, email or SMS.
-- Verification tiers. Displayed and upgraded by the demo bank form, no ID check.
+- Verification tiers. Displayed, value limits enforced in the demo, upgraded by demo bank and ID actions, no real ID check.
+- Media storage. Compressed data URLs in localStorage, sample media are inline SVG placeholders. Production uses cloud storage with verified metadata.
+- Location stamps on media. Demo label from the ticket location, not GPS verified.
 
 Real logic already in place:
 
 - Ticket lifecycle and status machine, creator only chats, interest counts.
 - Price proposal and acceptance, closing competing chats.
-- 10 plus 10 fee maths in one place, `feeBreakdown` in `src/lib/payments.js`.
+- 7.5 plus 7.5 fee maths in one place, `feeBreakdown` in `src/lib/payments.js`.
 - Delivery code check, dispute freeze, admin resolution, ratings, ledger records.
+- Ticket media stages, dispute evidence pack, chat safety scanner, report and block queues.
 
 ### Next steps to production
 

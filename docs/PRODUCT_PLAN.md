@@ -43,13 +43,13 @@ Every ticket carries the same core information.
 
 ## 6. Money and fees
 
-MIDUMAN takes 10 percent from the creator and 10 percent from the executor, 20 percent of the agreed price in total.
+MIDUMAN charges just 7 and a half percent from each side, 7.5 percent from the creator and 7.5 percent from the executor, 15 percent of the agreed price in total. Shown before you pay, no hidden charges. The fee covers escrow protection, media evidence records, dispute handling and verification checks.
 
 Worked example on an agreed price of 100,000 naira.
 
-- Creator pays into escrow. 110,000 naira. That is the agreed price plus the 10 percent creator fee.
-- Executor receives on success. 90,000 naira. That is the agreed price minus the 10 percent executor fee.
-- MIDUMAN keeps. 20,000 naira.
+- Creator pays into escrow. 107,500 naira. That is the agreed price plus the 7.5 percent creator fee.
+- Executor receives on success. 92,500 naira. That is the agreed price minus the 7.5 percent executor fee.
+- MIDUMAN keeps. 15,000 naira.
 
 Rules for money.
 
@@ -90,11 +90,16 @@ Location matching starts simple. State and city or area the user selects, plus o
 - In app chat only. Deals agreed outside the app are not protected, and the app must warn about this.
 - Ratings both ways, with written reviews after completion.
 - Dispute button on every funded ticket, freezing release until resolved.
-- Admin console for MIDUMAN staff to view tickets, chats in dispute, payments and user history.
+- Ticket media evidence. Creator brief, before, during, delivery proof and dispute evidence photos on one timestamped record, correlated side by side in disputes.
+- Chat safety scanner flagging phone numbers, account numbers, off-platform chat apps and pay-direct requests.
+- Verification tier value limits, new account caution labels, trust score explained from verification, completions, rating, payout bank and dispute history.
+- Report ticket or user, block user, admin reports queue and flagged message review.
+- Safety centre explaining escrow-first behaviour in plain language.
+- Admin console for MIDUMAN staff to view tickets, chats in dispute, media evidence packs, reports, payments and user history.
 
 ## 10. Revenue
 
-- 20 percent of agreed price per completed ticket, split 10 and 10.
+- 15 percent of agreed price per completed ticket, split 7.5 and 7.5, just 7 and a half percent from each side.
 - Later options, only after volume. Featured tickets, business accounts, insurance add on for valuable items, subscription for frequent executors. None of these in the first version.
 
 ## 11. Launch strategy

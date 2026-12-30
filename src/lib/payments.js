@@ -16,8 +16,12 @@
 // Keys must live on a server (e.g. Supabase Edge Functions), never in the
 // browser bundle.
 
-export const CREATOR_FEE_RATE = 0.1;
-export const EXECUTOR_FEE_RATE = 0.1;
+export const CREATOR_FEE_RATE = 0.075;
+export const EXECUTOR_FEE_RATE = 0.075;
+export const FEE_RATE_LABEL = '7.5 percent';
+export const FEE_TOTAL_LABEL = '15 percent in total';
+export const FEE_TAGLINE = 'Just 7 and a half percent from each side. 15 percent in total, shown before you pay, no hidden charges.';
+export const FEE_COVERS = 'The fee covers escrow protection, media evidence records, dispute handling and verification checks.';
 
 export function feeBreakdown(agreedPrice) {
   const price = Math.max(0, Math.round(Number(agreedPrice) || 0));
