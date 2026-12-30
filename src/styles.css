@@ -844,3 +844,186 @@ input, select, textarea { min-width: 0; }
   .media-thumb img, .media-preview img { height: 96px; }
   .progress-steps li { font-size: 0.68rem; padding-left: 0.1rem; padding-right: 0.1rem; }
 }
+
+/* Demo v1.7, button system and full responsiveness pass.
+   One sizing scale everywhere: small 44px, standard 46px, large 50px, all
+   sized to their label with balanced padding. Buttons no longer stretch
+   into full-width slabs on mobile just because they sit in a flex column
+   (.stack) or an action row; only true form submits and the escrow money
+   actions (.full) span the card, and only on small screens for submits.
+   Paired CTAs share a row evenly with equal heights on phones, then stack
+   at natural width on the narrowest screens so long labels never clip. */
+.btn {
+  min-height: 46px; padding: 0.58rem 1.15rem;
+  font-size: 0.95rem; line-height: 1.3; font-weight: 720;
+  flex: 0 1 auto; width: auto; max-width: 100%;
+  overflow-wrap: break-word;
+}
+.btn-large { min-height: 50px; padding: 0.68rem 1.4rem; font-size: 1rem; }
+.btn-small { min-height: 44px; padding: 0.45rem 0.9rem; font-size: 0.9rem; }
+.btn.full { width: 100%; flex: 1 1 auto; }
+.btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.btn-attend { min-height: 48px; padding: 0.65rem 1.45rem; font-size: 0.98rem; }
+.install-btn { min-height: 44px; padding: 0.45rem 0.95rem; font-size: 0.9rem; flex: none; }
+.chip { min-height: 44px; padding: 0.48rem 0.88rem; font-size: 0.9rem; line-height: 1.3; }
+.tabs button { min-height: 44px; padding: 0.48rem 0.98rem; font-size: 0.93rem; line-height: 1.3; flex: 0 1 auto; max-width: 100%; }
+.link-button { min-height: 44px; padding: 0.35rem 0.15rem; font-size: 0.95rem; line-height: 1.3; flex: none; }
+.nav button { font-size: 0.95rem; }
+.header-actions .btn { flex: none; }
+.footer .link-button { margin-right: 1.1rem; }
+.empty .btn { margin-top: 0.55rem; }
+.section-head .link-button, .section-head .btn { flex: none; }
+.message .btn { margin-top: 0.55rem; }
+.template-card .btn { align-self: flex-start; }
+.media-add .btn { align-self: flex-start; }
+.lightbox figcaption .btn { align-self: flex-start; }
+.safety-band .btn { margin-top: 0.2rem; }
+
+/* Action rows size to content, wrap cleanly, never grow into slabs. */
+.hero-actions, .action-row { align-items: center; gap: 0.65rem; }
+.hero-actions .btn, .action-row .btn { flex: 0 1 auto; }
+.cta-pair { align-items: stretch; }
+.cta-pair .btn { display: inline-flex; }
+
+/* Flex-column stacks were stretching every button full width. Content
+   width by default, submits get a confident minimum, .full still spans. */
+.stack > .btn { align-self: flex-start; }
+.stack > .btn.full { align-self: stretch; width: 100%; }
+.stack > .btn-submit { min-width: min(240px, 100%); min-height: 50px; }
+
+/* Interest box: conflict declaration full width, attend button prominent
+   but sized to its label underneath it. */
+.interest-box { flex: 1 1 100%; width: 100%; align-items: flex-start; }
+.interest-box .conflict-check { width: 100%; }
+.interest-box .btn-attend { align-self: flex-start; }
+
+/* Chat and price rows: input flexes, Photo, Send and Propose stay
+   label-sized beside it on larger screens. */
+.chat-form .btn, .price-row .btn, .chat-form .file-btn { flex: none; width: auto; }
+.chat-form input, .price-row input { min-width: 0; }
+.price-row .btn { white-space: normal; }
+.media-picker-controls .file-btn { flex: 0 1 auto; align-self: flex-end; }
+.media-picker-controls label:not(.file-btn) { flex: 1 1 180px; }
+
+/* Rows with a trailing action keep the button label-sized, pushed right. */
+.account-row .btn, .ledger-row .btn { flex: none; margin-left: auto; }
+.account-row > span, .ledger-row > span { min-width: 0; overflow-wrap: anywhere; }
+.ledger-row > strong, .notification small { flex: none; }
+.notification > span { overflow-wrap: anywhere; }
+
+/* Equal card heights in carousels and grids, actions pinned to the base. */
+.carousel-track { align-items: stretch; }
+.ticket-grid { align-items: stretch; }
+
+/* Carousel dots keep a real tap area without widening the row. */
+.carousel-dots button { width: 16px; height: 32px; padding: 12px 4px; }
+.carousel-dots button.active { width: 28px; }
+
+@media (max-width: 1024px) {
+  .hero { gap: 1.6rem; }
+  .account-hero { gap: 1.4rem; }
+}
+
+@media (max-width: 768px) {
+  .hero-actions .btn, .action-row .btn { flex: 0 1 auto; }
+  .account-hero-stats { width: 100%; }
+}
+
+@media (max-width: 640px) {
+  /* Page-head actions sit under the title at natural width, not slabs. */
+  .page-head { align-items: flex-start; }
+  .page-head .btn { width: auto; align-self: flex-start; }
+
+  /* Paired CTAs share the row evenly, equal heights, labels wrap centred.
+     Covers hero Post/Browse and See the Ikoyi example ticket / Browse
+     property inspection tickets. */
+  .cta-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; width: 100%; }
+  .cta-pair .btn {
+    width: 100%; height: 100%; min-height: 48px;
+    padding: 0.6rem 0.7rem; font-size: 0.92rem; text-align: center;
+  }
+  .hero-actions.cta-pair .btn-large { font-size: 0.95rem; padding: 0.65rem 0.7rem; }
+
+  /* Dense action groups (report/block, admin resolve, session, test both
+     sides) tile two or three across at equal height instead of one slab
+     per row. */
+  .action-row-compact .btn { flex: 1 1 118px; min-height: 44px; }
+
+  /* Main form submits may span the form on phones, secondary actions in
+     the same stack stay label-sized. */
+  .stack > .btn-submit { width: 100%; align-self: stretch; }
+  .stack > .btn:not(.btn-submit):not(.full) { align-self: flex-start; }
+
+  /* Chat: message input takes its own row, Photo and Send share the next
+     at natural width. Price: input and Propose price share, then wrap. */
+  .chat-form { flex-direction: row; flex-wrap: wrap; }
+  .chat-form input { flex: 1 1 100%; }
+  .chat-form .file-btn, .chat-form .btn { width: auto; flex: 0 1 auto; }
+  .chat-form .btn-primary { min-width: 96px; margin-left: auto; }
+  .price-row { flex-direction: row; flex-wrap: wrap; }
+  .price-row input { flex: 1 1 150px; }
+  .price-row .btn { width: auto; flex: 0 1 auto; }
+
+  .media-picker-controls { align-items: stretch; }
+  .media-picker-controls .file-btn { align-self: flex-start; }
+  .account-row .btn { flex: none; margin-left: auto; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .auth-tabs button { width: 100%; }
+  .tabs button { white-space: normal; }
+
+  /* Stats tile two across instead of one tall card per row. */
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+  .stat { padding: 0.9rem; }
+  .stat strong { font-size: 1.18rem; overflow-wrap: anywhere; }
+
+  /* Location and category pickers tile two across with wrapping labels. */
+  .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .chip-check { padding: 0.5rem 0.6rem; font-size: 0.86rem; line-height: 1.3; }
+  .chip-check input { width: 18px; height: 18px; }
+
+  /* Tier steps fit across the screen like the ticket progress stepper. */
+  .tier-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+  .tier-steps li {
+    min-width: 0; flex-direction: column; text-align: center;
+    gap: 0.3rem; padding: 0.55rem 0.25rem; font-size: 0.72rem; line-height: 1.25;
+  }
+
+  .account-hero { padding: 1.15rem; }
+  .account-avatar-wrap .avatar { width: 72px !important; height: 72px !important; }
+  .account-hero h1 { font-size: 1.6rem; overflow-wrap: anywhere; }
+  .account-sub { overflow-wrap: anywhere; }
+  .demo-banner { gap: 0.45rem; }
+  .header-actions .btn { padding: 0.5rem 0.9rem; }
+  .footer .link-button { margin-right: 0.9rem; }
+  h1 { font-size: clamp(1.65rem, 7vw, 2rem); }
+  .hero h1 { font-size: clamp(1.9rem, 9vw, 2.4rem); }
+  .detail-grid h1 { font-size: 1.5rem; }
+}
+
+@media (max-width: 430px) {
+  .btn { padding-left: 1rem; padding-right: 1rem; }
+  .btn-large { padding-left: 1.15rem; padding-right: 1.15rem; }
+  .interest-box .btn-attend { padding-left: 1.25rem; padding-right: 1.25rem; }
+}
+
+@media (max-width: 380px) {
+  h1 { font-size: 1.6rem; }
+  .hero h1 { font-size: 1.85rem; }
+  .stat strong { font-size: 1.05rem; }
+  .account-hero-stats > div { padding: 0.75rem; }
+  .mini-stats strong { font-size: 1.05rem; }
+}
+
+@media (max-width: 360px) {
+  /* Narrowest phones: paired CTAs stack at natural label width so long
+     labels like Browse property inspection tickets fit on one or two
+     centred lines without being squeezed or stretched full width. */
+  .cta-pair { display: flex; flex-direction: column; align-items: flex-start; width: 100%; }
+  .cta-pair .btn { width: auto; max-width: 100%; height: auto; min-height: 48px; padding: 0.6rem 1rem; }
+  .header-inner { gap: 0.4rem; padding-left: 0.65rem; padding-right: 0.65rem; }
+  .switcher select { max-width: 76px; }
+  .person-button { padding: 0.2rem; }
+  .check-grid { gap: 0.45rem; }
+  .chip-check { font-size: 0.82rem; padding: 0.45rem 0.5rem; }
+  .action-row-compact .btn { flex-basis: 108px; padding-left: 0.55rem; padding-right: 0.55rem; }
+}

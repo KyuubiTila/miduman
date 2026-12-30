@@ -58,6 +58,10 @@ Anti-scam features in the demo: escrow-first warnings, chat safety scanner flagg
 
 Mobile layout hardening for the live tickets surfaces: feed cards are single column and fully inside the viewport at 320 to 430px, home live-ticket carousel slides are sized from the container with a small peek, category chips and filters stack or scroll internally, and ticket detail progress, media gallery, evidence pack, chat and fee rows fit phone width with no horizontal page scroll and no zoom needed.
 
+### Button sizing and responsiveness, Demo v1.7
+
+One button system across every page: small buttons 44px, standard 46px, large 50px, all sized to their label with balanced padding and centred wrapping text. Buttons no longer stretch into full-width slabs on mobile because they sit in a form stack or action row; only main form submits and the escrow money actions span the card. Paired calls to action, including See the Ikoyi example ticket and Browse property inspection tickets, share the row evenly with equal heights on phones and stack at natural width on the narrowest screens. I can attend to this sits label-sized under the conflict declaration. Chat Photo and Send, price proposal, report and block, admin resolve and session actions tile at natural width. Stats, location and category pickers tile two across on mobile, tier steps fit across the screen, and every page, home, feed, ticket detail, create, account, wallet, alerts, auth, admin and safety, fits 320px to desktop with no horizontal scroll or zoom needed.
+
 ### What is mock, what is real
 
 Mock in this prototype:

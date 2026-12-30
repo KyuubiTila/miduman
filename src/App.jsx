@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONSTRUCTION_TEMPLATES, LOCATIONS, categoryIsItem, categoryName, isConstructionCategory, templateById } from './lib/seed.js';
 
-const DEMO_VERSION = 'Demo v1.6';
+const DEMO_VERSION = 'Demo v1.7';
 import { FEE_COVERS, FEE_TAGLINE, feeBreakdown, naira, payments } from './lib/payments.js';
 import { STATUS_LABELS, notify, uid, useDb } from './lib/store.js';
 
@@ -643,7 +643,7 @@ function Home({ db, go }) {
             agree a price, and pay into escrow. The executor sees the money is held before starting.
             You release it only when the work is confirmed done.
           </p>
-          <div className="hero-actions">
+          <div className="hero-actions cta-pair">
             <button className="btn btn-primary btn-large" onClick={() => go('create')}>Post a ticket</button>
             <button className="btn btn-ghost btn-large" onClick={() => go('feed')}>Browse tickets near you</button>
           </div>
@@ -708,7 +708,7 @@ function Home({ db, go }) {
           Inspectors must declare any relationship with the contractor. Contractor staff cannot
           inspect their own project.
         </p>
-        <div className="action-row">
+        <div className="action-row cta-pair">
           <button className="btn btn-primary" onClick={() => go('ticket', 't-ikoyi-third-party')}>See the Ikoyi example ticket</button>
           <button className="btn btn-ghost" onClick={() => go('feed', null, { category: 'property-inspection' })}>Browse property inspection tickets</button>
         </div>
@@ -719,7 +719,7 @@ function Home({ db, go }) {
               <h3>{t.name}</h3>
               <p className="muted">{t.summary}</p>
               <p className="template-budget">Typical budget {naira(t.budgetMin)} to {naira(t.budgetMax)}</p>
-              <button className="btn btn-primary" onClick={() => go('create', null, { templateId: t.id })}>Use this template</button>
+              <button className="btn btn-primary btn-small" onClick={() => go('create', null, { templateId: t.id })}>Use this template</button>
             </article>
           ))}
         </Carousel>
@@ -871,7 +871,7 @@ function Auth({ db, update, setCurrentUserId, go, say }) {
     <section className="section narrow">
       <PageHead eyebrow="Account" title={mode === 'signin' ? 'Welcome back' : 'Create your account'}
         sub="Demo auth only. No password is stored or checked in this prototype." />
-      <div className="tabs">
+      <div className="tabs auth-tabs">
         <button className={mode === 'signin' ? 'active' : ''} onClick={() => setMode('signin')}>Sign in</button>
         <button className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>Sign up</button>
       </div>
@@ -899,7 +899,7 @@ function Auth({ db, update, setCurrentUserId, go, say }) {
               {LOCATIONS.map((l) => <option key={l}>{l}</option>)}
             </select>
           </label>
-          <button className="btn btn-primary btn-large">Create demo account</button>
+          <button className="btn btn-primary btn-large btn-submit">Create demo account</button>
         </form>
       )}
     </section>
@@ -1078,7 +1078,7 @@ function CreateTicket({ db, me, update, go, say, initialTemplateId = '' }) {
             <FeeTable price={Number(form.offerAmount)} />
           </div>
         )}
-        <button className="btn btn-primary btn-large">Publish ticket</button>
+        <button className="btn btn-primary btn-large btn-submit">Publish ticket</button>
       </form>
     </section>
   );
@@ -1485,7 +1485,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                       I declare I have no undisclosed relationship with the contractor on this project, and I am not staff of that contractor.
                     </label>
                   )}
-                  <button className="btn btn-primary" disabled={isConstruction && !conflictDeclared} onClick={expressInterest}>I can attend to this</button>
+                  <button className="btn btn-primary btn-attend" disabled={isConstruction && !conflictDeclared} onClick={expressInterest}>I can attend to this</button>
                 </div>
               )}
               {!isCreator && myInterest && !myChat && (
@@ -1519,7 +1519,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                           <small>{interest.conflictDeclaration ? 'Conflict declaration made, no undisclosed contractor relationship.' : 'No conflict declaration on record, ask in chat before agreeing.'}</small>
                         )}
                       </span>
-                      <button className="btn btn-primary" onClick={() => openChat(interest.executorId)}>
+                      <button className="btn btn-primary btn-small" onClick={() => openChat(interest.executorId)}>
                         {chat ? 'Open chat' : 'Start chat'}
                       </button>
                     </div>
@@ -1557,7 +1557,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                           <div className="safety-flag"><strong>Safety flag, {m.safetyFlags.join(', ')}.</strong> Keep chat and payment inside MIDUMAN. Paying outside escrow loses protection.</div>
                         )}
                         {m.proposalAmount && m.proposalStatus === 'pending' && m.senderId !== me?.id && activeChat.status === 'open' && !ticket.agreedPrice && (
-                          <button className="btn btn-primary" onClick={() => acceptPrice(m)}>
+                          <button className="btn btn-primary btn-small" onClick={() => acceptPrice(m)}>
                             Accept {naira(m.proposalAmount)}
                           </button>
                         )}
@@ -1639,7 +1639,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                 <label>Delivery code from the receiver
                   <input required value={codeInput} onChange={(e) => setCodeInput(e.target.value)} placeholder="4 digit code" inputMode="numeric" />
                 </label>
-                <button className="btn btn-primary btn-large">Mark delivered</button>
+                <button className="btn btn-primary btn-large btn-submit">Mark delivered</button>
               </form>
             </article>
           )}
@@ -1667,7 +1667,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                 <label>Dispute reason
                   <textarea required rows="3" value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} placeholder="What went wrong, with facts." />
                 </label>
-                <button className="btn btn-danger">Open dispute and freeze escrow</button>
+                <button className="btn btn-danger btn-submit">Open dispute and freeze escrow</button>
               </form>
               <EvidencePack db={db} ticket={ticket} />
             </article>
@@ -1688,7 +1688,7 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
                   <label>Review
                     <textarea rows="3" value={review} onChange={(e) => setReview(e.target.value)} placeholder="How did it go?" />
                   </label>
-                  <button className="btn btn-primary">Submit rating</button>
+                  <button className="btn btn-primary btn-submit">Submit rating</button>
                 </form>
               )}
               <div className="stack">
@@ -1706,12 +1706,12 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
               <label>Report reason, optional
                 <textarea rows="2" value={reportReason} onChange={(e) => setReportReason(e.target.value)} placeholder="What happened?" />
               </label>
-              <div className="action-row">
-                <button className="btn btn-ghost" onClick={reportTicket}>Report ticket</button>
-                {!isCreator && <button className="btn btn-ghost" onClick={() => reportUser(ticket.creatorId)}>Report creator</button>}
-                {ticket.acceptedExecutorId && !isAcceptedExecutor && <button className="btn btn-ghost" onClick={() => reportUser(ticket.acceptedExecutorId)}>Report executor</button>}
-                {!isCreator && <button className="btn btn-danger" onClick={() => blockUser(ticket.creatorId)}>Block creator</button>}
-                {ticket.acceptedExecutorId && !isAcceptedExecutor && <button className="btn btn-danger" onClick={() => blockUser(ticket.acceptedExecutorId)}>Block executor</button>}
+              <div className="action-row action-row-compact">
+                <button className="btn btn-ghost btn-small" onClick={reportTicket}>Report ticket</button>
+                {!isCreator && <button className="btn btn-ghost btn-small" onClick={() => reportUser(ticket.creatorId)}>Report creator</button>}
+                {ticket.acceptedExecutorId && !isAcceptedExecutor && <button className="btn btn-ghost btn-small" onClick={() => reportUser(ticket.acceptedExecutorId)}>Report executor</button>}
+                {!isCreator && <button className="btn btn-danger btn-small" onClick={() => blockUser(ticket.creatorId)}>Block creator</button>}
+                {ticket.acceptedExecutorId && !isAcceptedExecutor && <button className="btn btn-danger btn-small" onClick={() => blockUser(ticket.acceptedExecutorId)}>Block executor</button>}
               </div>
             </article>
           )}
@@ -1721,10 +1721,10 @@ function TicketDetail({ db, me, ticketId, update, go, say, setCurrentUserId }) {
               Use the Act as switcher in the header. Creator opens chats and funds escrow.
               Executor expresses interest, waits for the chat, then delivers with the code.
             </p>
-            <div className="action-row">
-              <button className="btn btn-ghost" onClick={() => setCurrentUserId(ticket.creatorId)}>Act as creator</button>
+            <div className="action-row action-row-compact">
+              <button className="btn btn-ghost btn-small" onClick={() => setCurrentUserId(ticket.creatorId)}>Act as creator</button>
               {interests[0] && (
-                <button className="btn btn-ghost" onClick={() => setCurrentUserId(interests[0].executorId)}>Act as interested executor</button>
+                <button className="btn btn-ghost btn-small" onClick={() => setCurrentUserId(interests[0].executorId)}>Act as interested executor</button>
               )}
             </div>
           </article>
@@ -1932,7 +1932,7 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
                 ))}
               </div>
             </fieldset>
-            <button className="btn btn-primary">Save profile</button>
+            <button className="btn btn-primary btn-submit">Save profile</button>
           </form>
         </div>
 
@@ -1964,7 +1964,7 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
             <label>Account name
               <input value={bank.accountName} onChange={(e) => setBank({ ...bank, accountName: e.target.value })} />
             </label>
-            <button className="btn btn-primary">Verify and save payout account</button>
+            <button className="btn btn-primary btn-submit">Verify and save payout account</button>
             <button type="button" className="btn btn-ghost" onClick={() => go('wallet')}>Open wallet and history</button>
           </form>
 
@@ -2004,7 +2004,7 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
               : (db.blocks || []).filter((b) => b.blockerId === me.id).map((b) => (
                 <div className="ledger-row" key={b.id}>
                   <span><strong>{userById(db, b.blockedId)?.name}</strong><small>Blocked {new Date(b.createdAt).toLocaleDateString('en-NG')}</small></span>
-                  <button className="btn btn-ghost" onClick={() => update((next) => { next.blocks = next.blocks.filter((x) => x.id !== b.id); })}>Unblock</button>
+                  <button className="btn btn-ghost btn-small" onClick={() => update((next) => { next.blocks = next.blocks.filter((x) => x.id !== b.id); })}>Unblock</button>
                 </div>
               ))}
           </article>
@@ -2012,7 +2012,7 @@ function Profile({ db, me, update, say, setCurrentUserId, go, resetDemo }) {
             <h2>Session</h2>
             <p className="muted small">Sign out of this demo account, or reset all demo data back to the seeded tickets.</p>
             <p className="small muted">MIDUMAN {DEMO_VERSION}. If your installed app shows an older version, close and reopen it to update.</p>
-            <div className="action-row">
+            <div className="action-row action-row-compact">
               <button className="btn btn-ghost" onClick={() => { setCurrentUserId(null); go('home'); say('Signed out.'); }}>Sign out</button>
               <button className="btn btn-danger" onClick={() => { resetDemo(); go('home'); say('Demo data reset.'); }}>Reset demo data</button>
             </div>
@@ -2195,10 +2195,10 @@ function Admin({ db, update, go, say }) {
                     ))}
                   </div>
                 </details>
-                <div className="action-row">
-                  <button className="btn btn-primary" onClick={() => resolve(d, 'release')}>Release to executor</button>
-                  <button className="btn btn-ghost" onClick={() => resolve(d, 'refund')}>Refund creator</button>
-                  <button className="btn btn-accent" onClick={() => resolve(d, 'split')}>Split 50, 50</button>
+                <div className="action-row action-row-compact">
+                  <button className="btn btn-primary btn-small" onClick={() => resolve(d, 'release')}>Release to executor</button>
+                  <button className="btn btn-ghost btn-small" onClick={() => resolve(d, 'refund')}>Refund creator</button>
+                  <button className="btn btn-accent btn-small" onClick={() => resolve(d, 'split')}>Split 50, 50</button>
                 </div>
               </div>
             );
@@ -2216,10 +2216,10 @@ function Admin({ db, update, go, say }) {
               <div className="dispute-box" key={r.id}>
                 <strong>{r.kind === 'user' ? 'User report' : 'Ticket report'} · {t?.name || 'Ticket removed'}</strong>
                 <p className="muted">Reported by {userById(db, r.reporterId)?.name} against {userById(db, r.reportedUserId)?.name}. {r.reason}</p>
-                <div className="action-row">
-                  {t && <button className="btn btn-ghost" onClick={() => go('ticket', t.id)}>Open ticket and evidence</button>}
-                  <button className="btn btn-primary" onClick={() => { update((next) => { const x = next.reports.find((y) => y.id === r.id); if (x) x.status = 'actioned'; }); say('Report marked actioned.'); }}>Mark actioned</button>
-                  <button className="btn btn-ghost" onClick={() => { update((next) => { const x = next.reports.find((y) => y.id === r.id); if (x) x.status = 'dismissed'; }); say('Report dismissed.'); }}>Dismiss</button>
+                <div className="action-row action-row-compact">
+                  {t && <button className="btn btn-ghost btn-small" onClick={() => go('ticket', t.id)}>Open ticket and evidence</button>}
+                  <button className="btn btn-primary btn-small" onClick={() => { update((next) => { const x = next.reports.find((y) => y.id === r.id); if (x) x.status = 'actioned'; }); say('Report marked actioned.'); }}>Mark actioned</button>
+                  <button className="btn btn-ghost btn-small" onClick={() => { update((next) => { const x = next.reports.find((y) => y.id === r.id); if (x) x.status = 'dismissed'; }); say('Report dismissed.'); }}>Dismiss</button>
                 </div>
               </div>
             );
